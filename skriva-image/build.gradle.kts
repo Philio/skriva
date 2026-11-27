@@ -1,0 +1,43 @@
+import dev.skriva.convention.baseName
+
+plugins {
+    alias(libs.plugins.skriva.module.compose)
+}
+
+kotlin {
+    android {
+        namespace = "dev.skriva.image"
+
+        withDeviceTestBuilder {
+            sourceSetTreeName = "test"
+        }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
+    }
+
+    baseName("SkrivaImage")
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":skriva-editor"))
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+            implementation(libs.androidx.activity.compose)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        commonTest.dependencies {
+            implementation(libs.compose.ui.test)
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.test.core)
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.test.espresso.core)
+            implementation(libs.androidx.compose.ui.test.manifest)
+        }
+    }
+}

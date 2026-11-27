@@ -1,0 +1,75 @@
+package dev.skriva.editor
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.skriva.core.BlockId
+import dev.skriva.core.Position
+import dev.skriva.core.TextRegion
+import dev.skriva.core.selectRange
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class SelectionGestureTest {
+
+    @Test
+    fun GIVEN_two_paragraphs_WHEN_a_long_press_drags_from_the_first_into_the_second_THEN_the_selection_spans_both() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "First line"), paragraph(2, "Second line")))
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+        val first = onNodeWithText("First line").fetchSemanticsNode().boundsInRoot
+        val second = onNodeWithText("Second line").fetchSemanticsNode().boundsInRoot
+
+        onNodeWithText("First line").performTouchInput {
+            down(Offset(5f, centerY))
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveTo(Offset(second.center.x - first.left, second.center.y - first.top))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(BlockId(1), state.value.anchor?.block)
+            assertEquals(BlockId(2), state.value.focus)
+        }
+    }
+
+    @Test
+    fun GIVEN_a_paragraph_WHEN_a_word_is_long_pressed_and_released_THEN_the_word_stays_selected() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello world")))
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+
+        onNodeWithText("Hello world").performTouchInput { longClick(Offset(10f, centerY)) }
+
+        runOnIdle { assertEquals(TextRegion(0, 5), state.value.selection) }
+    }
+
+    @Test
+    fun GIVEN_a_selected_word_WHEN_its_end_handle_is_dragged_into_the_next_paragraph_THEN_the_selection_spans_both() = runComposeUiTest {
+        val value = valueOf(paragraph(1, "First line"), paragraph(2, "Second line"))
+            .selectRange(Position(BlockId(1), 0), Position(BlockId(1), 5))
+        val state = SkrivaEditorState(value)
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+        onNodeWithTag(EDITOR).requestFocus()
+        val first = onNodeWithText("First line").fetchSemanticsNode().boundsInRoot
+        val second = onNodeWithText("Second line").fetchSemanticsNode().boundsInRoot
+
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, (second.center.y - first.center.y) / 2))
+            moveBy(Offset(0f, (second.center.y - first.center.y) / 2))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(BlockId(1), state.value.anchor?.block)
+            assertEquals(BlockId(2), state.value.focus)
+        }
+    }
+}
