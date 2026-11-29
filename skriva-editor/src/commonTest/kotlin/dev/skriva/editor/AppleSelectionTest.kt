@@ -15,8 +15,13 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import dev.skriva.core.BlockId
+import dev.skriva.core.Position
+import dev.skriva.core.selectRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -71,12 +76,38 @@ class AppleSelectionTest {
         val text = onNodeWithText("Hello world")
         text.performTouchInput { doubleClick(text.layout().inside(8)) }
 
-        val line = text.getBoundsInRoot()
-        val start = onNodeWithTag(SelectionStartHandleTag).getBoundsInRoot()
-        val end = onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot()
+        val line = text.boundsOnScreen()
+        val start = onNodeWithTag(SelectionStartHandleTag).boundsOnScreen()
+        val end = onNodeWithTag(SelectionEndHandleTag).boundsOnScreen()
 
         assertTrue(start.top < line.top, "start handle top ${start.top} should be above the line top ${line.top}")
         assertTrue(end.bottom > line.bottom, "end handle bottom ${end.bottom} should be below the line bottom ${line.bottom}")
+    }
+
+    @Test
+    fun GIVEN_the_apple_look_and_a_selected_word_WHEN_its_end_knob_is_dragged_from_just_below_it_THEN_the_selection_follows() = runComposeUiTest {
+        val value = valueOf(paragraph(1, "First line"), paragraph(2, "Second line"), paragraph(3, "Third line"))
+            .selectRange(Position(BlockId(1), 0), Position(BlockId(1), 5))
+        val state = SkrivaEditorState(value)
+        setContent {
+            CompositionLocalProvider(LocalSelectionLook provides SelectionLook.Apple) {
+                SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR))
+            }
+        }
+        onNodeWithTag(EDITOR).requestFocus()
+        val pitch = onNodeWithText("Third line").getBoundsInRoot().top - onNodeWithText("First line").getBoundsInRoot().top
+
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput {
+            down(Offset(centerX, 18.dp.toPx()))
+            moveBy(Offset(0f, pitch.toPx() / 2))
+            moveBy(Offset(0f, pitch.toPx() / 2))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(Position(BlockId(1), 0), state.value.anchor)
+            assertEquals(BlockId(3), state.value.focus)
+        }
     }
 
     private fun ComposeUiTest.appleEditorShowing(text: String): SkrivaEditorState {

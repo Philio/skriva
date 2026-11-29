@@ -5,15 +5,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,21 +51,67 @@ fun DemoApp() {
     val state = remember { SkrivaEditorState(sampleValue()) }
     var previewing by remember { mutableStateOf(false) }
     SkrivaTheme {
-        Surface(Modifier.fillMaxSize()) {
-            val editorColors = SkrivaMaterial3Defaults.editorColors()
-            val toolbarColors = SkrivaMaterial3Defaults.toolbarColors()
-            val typography = SkrivaMaterial3Defaults.typography()
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                DemoAppBar(state, previewing, toolbarColors, typography, onPreview = { previewing = !previewing })
-                val page = Modifier.weight(1f).fillMaxWidth()
-                val margins = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 48.dp)
-                if (previewing) {
-                    SkrivaViewer(state.value.document, editorColors, page, config = DemoConfig, typography = typography, contentPadding = margins, checkbox = MaterialCheckbox)
-                } else {
-                    SkrivaEditor(state, editorColors, page, config = DemoConfig, typography = typography, contentPadding = margins, checkbox = MaterialCheckbox)
-                    HorizontalDivider()
-                    SkrivaToolbar(state, toolbarColors, Modifier.fillMaxWidth(), config = DemoConfig, typography = typography)
+        val editorColors = SkrivaMaterial3Defaults.editorColors()
+        val toolbarColors = SkrivaMaterial3Defaults.toolbarColors()
+        val typography = SkrivaMaterial3Defaults.typography()
+        Scaffold(
+            topBar = {
+                DemoAppBar(
+                    state = state,
+                    previewing = previewing,
+                    toolbarColors = toolbarColors,
+                    typography = typography,
+                    onPreview = { previewing = !previewing },
+                    modifier = Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                        )
+                    ),
+                )
+            },
+            bottomBar = {
+                if (!previewing) {
+                    Column(
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                            )
+                        )
+                    ) {
+                        HorizontalDivider()
+                        SkrivaToolbar(
+                            state = state,
+                            colors = toolbarColors,
+                            modifier = Modifier.fillMaxWidth(),
+                            config = DemoConfig,
+                            typography = typography
+                        )
+                    }
                 }
+            },
+        ) { padding ->
+            val modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)
+            val margins = PaddingValues(bottom = 16.dp)
+            if (previewing) {
+                SkrivaViewer(
+                    document = state.value.document,
+                    colors = editorColors,
+                    modifier = modifier,
+                    config = DemoConfig,
+                    typography = typography,
+                    contentPadding = margins,
+                    checkbox = MaterialCheckbox
+                )
+            } else {
+                SkrivaEditor(
+                    state = state,
+                    colors = editorColors,
+                    modifier = modifier,
+                    config = DemoConfig,
+                    typography = typography,
+                    contentPadding = margins,
+                    checkbox = MaterialCheckbox
+                )
             }
         }
     }
@@ -74,21 +124,37 @@ private fun DemoAppBar(
     toolbarColors: SkrivaToolbarColors,
     typography: SkrivaTypography,
     onPreview: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val logo = remember(scheme) { skrivaLogo(text = scheme.onSurface, band = scheme.primaryContainer, handles = scheme.primary) }
+    val logo = remember(scheme) {
+        skrivaLogo(
+            text = scheme.onSurface,
+            band = scheme.primaryContainer,
+            handles = scheme.primary
+        )
+    }
     Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 6.dp),
+        modifier = modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(logo, contentDescription = "Skriva", modifier = Modifier.height(30.dp).aspectRatio(logo.defaultWidth / logo.defaultHeight))
+        Image(
+            imageVector = logo,
+            contentDescription = "Skriva",
+            modifier = Modifier.height(30.dp).aspectRatio(logo.defaultWidth / logo.defaultHeight)
+        )
         Spacer(Modifier.weight(1f))
-        if (!previewing) SkrivaActions(state, toolbarColors, config = DemoConfig, typography = typography)
+        if (!previewing) SkrivaActions(
+            state = state,
+            colors = toolbarColors,
+            config = DemoConfig,
+            typography = typography
+        )
         ProvideToolbarStyle(toolbarColors, typography) {
             if (previewing) {
-                ToolbarButton(EditIcon, "Edit", onClick = onPreview)
+                ToolbarButton(EditIcon, label = "Edit", onClick = onPreview)
             } else {
-                ToolbarButton(PreviewIcon, "Preview", onClick = onPreview)
+                ToolbarButton(PreviewIcon, label = "Preview", onClick = onPreview)
             }
         }
     }
@@ -108,9 +174,10 @@ private val PreviewIcon by lazy {
     )
 }
 
-private val MaterialCheckbox: @Composable (Boolean, ((Boolean) -> Unit)?) -> Unit = { checked, onCheckedChange ->
-    SkrivaMaterial3Defaults.Checkbox(checked, onCheckedChange)
-}
+private val MaterialCheckbox: @Composable (Boolean, ((Boolean) -> Unit)?) -> Unit =
+    { checked, onCheckedChange ->
+        SkrivaMaterial3Defaults.Checkbox(checked, onCheckedChange)
+    }
 
 private val DemoImages = SkrivaImages(
     upload = { picked ->
@@ -125,7 +192,12 @@ private val DemoConfig = SkrivaConfig(
         SkrivaTextStyle(
             "caption",
             "Caption",
-            TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = Color(0xFF8E8E96)),
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontStyle = FontStyle.Italic,
+                color = Color(0xFF8E8E96)
+            ),
         ),
     ),
 )

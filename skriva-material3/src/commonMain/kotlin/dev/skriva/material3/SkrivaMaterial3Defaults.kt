@@ -101,9 +101,9 @@ object SkrivaMaterial3Defaults {
         return remember(base, material) {
             base.copy(
                 body = base.body.copy(fontFamily = base.body.fontFamily ?: material.bodyLarge.fontFamily),
-                headings = base.headings.map { it.copy(fontFamily = it.fontFamily ?: material.headlineMedium.fontFamily) },
+                headings = base.headings.map { it.copy(text = it.text.copy(fontFamily = it.text.fontFamily ?: material.headlineMedium.fontFamily)) },
                 toolbarLabel = base.toolbarLabel.copy(fontFamily = base.toolbarLabel.fontFamily ?: material.labelLarge.fontFamily),
-                menuItem = base.menuItem.copy(fontFamily = base.menuItem.fontFamily ?: material.bodyLarge.fontFamily),
+                menuItem = base.menuItem.copy(fontFamily = base.menuItem.fontFamily ?: material.labelLarge.fontFamily),
             )
         }
     }

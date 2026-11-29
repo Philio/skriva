@@ -4,30 +4,30 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -40,13 +40,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -71,22 +71,22 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalTextToolbar
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.insertTextAtCursor
 import androidx.compose.ui.semantics.semantics
@@ -95,19 +95,26 @@ import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.zIndex
 import dev.skriva.core.Block
 import dev.skriva.core.BlockId
-import dev.skriva.core.ContainerBlock
 import dev.skriva.core.Blockquote
 import dev.skriva.core.BulletList
 import dev.skriva.core.CodeBlock
-import dev.skriva.core.EditorValue
-import dev.skriva.core.Heading
+import dev.skriva.core.ContainerBlock
 import dev.skriva.core.CustomBlock
 import dev.skriva.core.Document
+import dev.skriva.core.EditorValue
+import dev.skriva.core.Heading
 import dev.skriva.core.HorizontalRule
 import dev.skriva.core.ListItem
 import dev.skriva.core.Mark
@@ -131,10 +138,10 @@ import dev.skriva.core.selectionEnds
 import dev.skriva.core.setSelection
 import dev.skriva.core.toggleMark
 import dev.skriva.core.toggleTask
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun SkrivaEditor(
@@ -288,14 +295,14 @@ internal fun EditorSurface(
                     onDispose { state.itemCoordinates.remove(block.id) }
                 }
                 Column(Modifier.zIndex(if (lifted) 1f else 0f).onGloballyPositioned { state.itemCoordinates[block.id] = it }) {
-                    BlockEntry(block, index, context, depth = 0, parent = null, ancestors = emptyList(), movable = editable, gap = resolvedStyle.spacing.blocks)
+                    BlockEntry(block, index, index == blocks.lastIndex, context, depth = 0, parent = null, ancestors = emptyList(), movable = editable, gap = resolvedStyle.spacing.blocks)
                 }
             }
             if (editable && !state.reorderMode && blocks.endsWithoutText()) item(key = EndSlotKey) { EndSlotLine(state, resolvedStyle) }
         }
         if (selectable) {
             SelectionHandles(state, resolvedStyle, editorFocused, look)
-            TextMenu(state, scrollState, editorFocused, editable)
+            TextMenu(state, scrollState, editorFocused, editable, look)
         }
         if (editable && look == SelectionLook.Android) CaretHandle(state, resolvedStyle, editorFocused)
     }
@@ -409,8 +416,8 @@ private fun Modifier.handleDrag(
             val down = awaitFirstDown()
             val editor = state.editorCoordinates ?: return@awaitEachGesture
             val handle = handleCoordinates.value ?: return@awaitEachGesture
-            val grabOffset = currentGrab() - editor.localPositionOf(handle, down.position)
-            state.magnifierCenter = editor.localPositionOf(handle, down.position) + grabOffset
+            val grabOffset = currentGrab() - handle.pointerIn(editor, down.position)
+            state.magnifierCenter = handle.pointerIn(editor, down.position) + grabOffset
             down.consume()
             currentPress()
             var moved = false
@@ -420,7 +427,7 @@ private fun Modifier.handleDrag(
                 drag(down.id) { change ->
                     change.consume()
                     moved = true
-                    edge.moveTo(editor.localPositionOf(handle, change.position) + grabOffset)
+                    edge.moveTo(handle.pointerIn(editor, change.position) + grabOffset)
                 }
             } finally {
                 if (state.edgeDrag === edge) state.edgeDrag = null
@@ -430,6 +437,9 @@ private fun Modifier.handleDrag(
         }
     }
 }
+
+private fun LayoutCoordinates.pointerIn(editor: LayoutCoordinates, position: Offset): Offset =
+    editor.screenToLocal(localToScreen(position))
 
 private fun SkrivaEditorState.extendByWords(wordStart: Position, wordEnd: Position, head: Position, haptics: HapticFeedback) {
     val document = value.document
@@ -465,13 +475,14 @@ private fun CaretHandle(state: SkrivaEditorState, style: SkrivaEditorStyle, edit
         state.caretHandleVisible = false
     }
     val position = Position(value.focus, value.selection.start)
+    HandleWindow(state, position, at = { now ->
+        val caretCentre = now.left + CaretWidth.toPx() / 2
+        IntOffset((caretCentre - HandleTouchSize.toPx() / 2).roundToInt(), now.bottom.roundToInt())
+    }) {
     Box(
         Modifier
-            .followCaret(state, position) { now ->
-                val caretCentre = now.left + CaretWidth.toPx() / 2
-                IntOffset((caretCentre - CaretHandleWidth.toPx() / 2).roundToInt(), now.bottom.roundToInt())
-            }
-            .size(CaretHandleWidth, CaretHandleHeight)
+            .size(HandleTouchSize)
+            .excludeSystemGestures()
             .testTag(CaretHandleTag)
             .handleDrag(
                 state,
@@ -495,8 +506,8 @@ private fun CaretHandle(state: SkrivaEditorState, style: SkrivaEditorStyle, edit
                 onPress = { held = true },
             )
             .drawBehind {
-                val radius = size.width / 2
-                translate(left = radius) {
+                val radius = CaretHandleWidth.toPx() / 2
+                translate(left = size.width / 2) {
                     rotate(45f, pivot = Offset.Zero) {
                         drawCircle(style.handleColor, radius, Offset(radius, radius))
                         drawRect(style.handleColor, Offset.Zero, Size(radius, radius))
@@ -504,6 +515,7 @@ private fun CaretHandle(state: SkrivaEditorState, style: SkrivaEditorStyle, edit
                 }
             },
     )
+    }
 }
 
 @Composable
@@ -526,73 +538,92 @@ private fun SelectionHandle(
     tag: String,
 ) {
     val caret = state.caretRectInEditor(position)
-    val density = LocalDensity.current
     val currentCaret by rememberUpdatedState(caret)
     val currentOtherEnd by rememberUpdatedState(otherEnd)
     val fixedEnd = remember { mutableStateOf(otherEnd) }
     val haptics = LocalHapticFeedback.current
-    Box(
-        Modifier
-            .then(
-                when (look) {
-                    SelectionLook.Android -> Modifier
-                        .followCaret(state, position) { now ->
-                            val left = if (isStart) now.left - SelectionHandleSize.toPx() else now.left
-                            IntOffset(left.roundToInt(), now.bottom.roundToInt())
-                        }
-                        .size(SelectionHandleSize)
-                    SelectionLook.Apple -> Modifier
-                        .followCaret(state, position) { now ->
-                            val left = now.left + CaretWidth.toPx() / 2 - AppleHandleTouchWidth.toPx() / 2
-                            val top = if (isStart) now.top - AppleKnobDiameter.toPx() else now.top
-                            IntOffset(left.roundToInt(), top.roundToInt())
-                        }
-                        .size(AppleHandleTouchWidth, with(density) { (caret?.height ?: 0f).toDp() } + AppleKnobDiameter)
-                },
-            )
-            .testTag(tag)
-            .handleDrag(
-                state,
-                onGrab = {
-                    fixedEnd.value = currentOtherEnd
-                    val now = state.caretRectInView(position) ?: currentCaret ?: Rect.Zero
-                    Offset(now.left, now.center.y)
-                },
-                onMove = { tip ->
-                    state.positionAt(tip)?.let { head ->
-                        state.moveSelection(haptics) { it.selectRange(fixedEnd.value, head) }
-                        state.magnifierCenter = state.caretRectInEditor(head)?.center ?: tip
-                    }
-                },
-                onRelease = { state.showMenu() },
-            )
-            .drawBehind {
-                when (look) {
-                    SelectionLook.Android -> {
-                        val radius = size.width / 2
+    val density = LocalDensity.current
+    val grip = Modifier
+        .excludeSystemGestures()
+        .testTag(tag)
+        .handleDrag(
+            state,
+            onGrab = {
+                fixedEnd.value = currentOtherEnd
+                val now = state.caretRectInView(position) ?: currentCaret ?: Rect.Zero
+                Offset(now.left, now.center.y)
+            },
+            onMove = { tip ->
+                state.positionAt(tip)?.let { head ->
+                    state.moveSelection(haptics) { it.selectRange(fixedEnd.value, head) }
+                    state.magnifierCenter = state.caretRectInEditor(head)?.center ?: tip
+                }
+            },
+            onRelease = { state.showMenu() },
+        )
+    when (look) {
+        SelectionLook.Android -> HandleWindow(state, position, at = { now ->
+            val left = if (isStart) now.left - HandleTouchSize.toPx() else now.left
+            IntOffset(left.roundToInt(), now.bottom.roundToInt())
+        }) {
+            Box(
+                Modifier.size(HandleTouchSize).then(grip).drawBehind {
+                    val drawn = SelectionHandleSize.toPx()
+                    val radius = drawn / 2
+                    translate(left = if (isStart) size.width - drawn else 0f) {
                         drawCircle(style.handleColor, radius, Offset(radius, radius))
                         drawRect(style.handleColor, if (isStart) Offset(radius, 0f) else Offset.Zero, Size(radius, radius))
                     }
-                    SelectionLook.Apple -> {
+                },
+            )
+        }
+        SelectionLook.Apple -> {
+            Box(
+                Modifier
+                    .followCaret(state, position) { now -> IntOffset(now.left.roundToInt(), now.top.roundToInt()) }
+                    .size(CaretWidth, with(density) { (caret?.height ?: 0f).toDp() })
+                    .drawBehind { drawRect(style.handleColor) },
+            )
+            HandleWindow(state, position, at = { now ->
+                val left = now.left + CaretWidth.toPx() / 2 - AppleHandleTouchWidth.toPx() / 2
+                val top = if (isStart) now.top - AppleKnobDiameter.toPx() - AppleHandleReach.toPx() else now.bottom
+                IntOffset(left.roundToInt(), top.roundToInt())
+            }) {
+                Box(
+                    Modifier.size(AppleHandleTouchWidth, AppleKnobDiameter + AppleHandleReach).then(grip).drawBehind {
                         val knob = AppleKnobDiameter.toPx()
-                        val bar = CaretWidth.toPx()
-                        val centreX = size.width / 2
-                        val barTop = if (isStart) knob else 0f
-                        drawRect(style.handleColor, Offset(centreX - bar / 2, barTop), Size(bar, size.height - knob))
-                        drawCircle(style.handleColor, knob / 2, Offset(centreX, if (isStart) knob / 2 else size.height - knob / 2))
-                    }
-                }
-            },
-    )
+                        drawCircle(style.handleColor, knob / 2, Offset(size.width / 2, if (isStart) size.height - knob / 2 else knob / 2))
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
-private fun TextMenu(state: SkrivaEditorState, scroll: LazyListState, editorFocused: Boolean, editable: Boolean) {
+private fun HandleWindow(state: SkrivaEditorState, position: Position, at: Density.(caret: Rect) -> IntOffset, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val currentPosition by rememberUpdatedState(position)
+    val currentAt by rememberUpdatedState(at)
+    val placement = remember(state, density) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                val caret = state.visibleCaret(currentPosition) ?: return OutOfSight
+                return anchorBounds.topLeft + density.currentAt(caret)
+            }
+        }
+    }
+    Popup(popupPositionProvider = placement, properties = PopupProperties(focusable = false, clippingEnabled = false), content = content)
+}
+
+@Composable
+private fun TextMenu(state: SkrivaEditorState, scroll: LazyListState, editorFocused: Boolean, editable: Boolean, look: SelectionLook) {
     val toolbar = LocalTextToolbar.current
     val value = state.value
     val visible = editorFocused && state.menuFor === value
     val shown = remember { mutableStateOf(false) }
-    LaunchedEffect(visible, value, toolbar, scroll, editable) {
+    val density = LocalDensity.current
+    LaunchedEffect(visible, value, toolbar, scroll, editable, look, density) {
         val hide = {
             if (shown.value) {
                 toolbar.hide()
@@ -606,7 +637,7 @@ private fun TextMenu(state: SkrivaEditorState, scroll: LazyListState, editorFocu
         val hasSelection = value.anchor != null || !value.selection.collapsed
         snapshotFlow { if (scroll.isScrollInProgress) null else scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset }
             .collect { place ->
-                val rect = place?.let { state.selectionRectInRoot() }
+                val rect = place?.let { state.selectionRectInRoot() }?.roomForHandles(look, hasSelection, density)
                 if (rect == null) {
                     hide()
                     return@collect
@@ -631,11 +662,34 @@ private fun Modifier.followCaret(state: SkrivaEditorState, position: Position, a
         val placeable = measurable.measure(constraints)
         val density: Density = this
         layout(placeable.width, placeable.height) {
-            val view = state.listView()
-            val caret = view?.let { shown -> state.caretRectInView(position)?.takeIf { it.within(shown) } }
+            val caret = state.visibleCaret(position)
             placeable.place(if (caret == null) OutOfSight else density.at(caret))
         }
     }
+
+private val FirstLineMiddle = HorizontalAlignmentLine { a, b -> minOf(a, b) }
+
+private class MeasuredText {
+    var layout: TextLayoutResult? = null
+}
+
+private fun Modifier.firstLineMiddle(text: () -> TextLayoutResult?): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val middle = text()?.takeIf { it.lineCount > 0 }?.let { (it.getLineTop(0) + it.getLineBottom(0)) / 2 } ?: (placeable.height / 2f)
+    layout(placeable.width, placeable.height, mapOf(FirstLineMiddle to middle.roundToInt())) { placeable.place(0, 0) }
+}
+
+private fun Rect.roomForHandles(look: SelectionLook, hasSelection: Boolean, density: Density): Rect = with(density) {
+    when (look) {
+        SelectionLook.Android -> copy(bottom = bottom + (if (hasSelection) SelectionHandleSize else CaretHandleHeight).toPx())
+        SelectionLook.Apple -> if (hasSelection) copy(top = top - (AppleKnobDiameter + AppleHandleReach).toPx(), bottom = bottom + (AppleKnobDiameter + AppleHandleReach).toPx()) else this@roomForHandles
+    }
+}
+
+private fun SkrivaEditorState.visibleCaret(position: Position): Rect? {
+    val view = listView() ?: return null
+    return caretRectInView(position)?.takeIf { it.within(view) }
+}
 
 private suspend fun SkrivaEditorState.revealCaret(scroll: LazyListState, margin: Float) {
     val caret = Position(value.focus, value.selection.end)
@@ -700,7 +754,7 @@ internal fun Blocks(
     gap: Dp,
 ) {
     blocks.forEachIndexed { index, block ->
-        key(block.id) { BlockEntry(block, index, context, depth, parent, ancestors, movable, gap) }
+        key(block.id) { BlockEntry(block, index, index == blocks.lastIndex, context, depth, parent, ancestors, movable, gap) }
     }
 }
 
@@ -708,6 +762,7 @@ internal fun Blocks(
 private fun BlockEntry(
     block: Block,
     index: Int,
+    last: Boolean,
     context: BlockContext,
     depth: Int,
     parent: BlockId?,
@@ -716,14 +771,19 @@ private fun BlockEntry(
     gap: Dp,
 ) {
     val state = context.state
+    val heading = (block as? Heading)?.let { context.style.typography.headingStyle(it.level) }
+    val around = PaddingValues(
+        top = if (index > 0) heading?.spaceAbove ?: 0.dp else 0.dp,
+        bottom = if (last) 0.dp else heading?.spaceBelow ?: 0.dp,
+    )
     if (index > 0) Spacer(Modifier.height(gap))
     if (movable) {
         val draggable = block !is BulletList && block !is OrderedList && block !is TaskList
         Movable(state, block.id, parent, index, ancestors, gap, draggable, block is Heading, context.style, context.labels.moveBlock) {
-            BlockView(block, context, depth, ancestors)
+            BlockView(block, context, depth, ancestors, around)
         }
     } else {
-        BlockView(block, context, depth, ancestors)
+        BlockView(block, context, depth, ancestors, around)
     }
 }
 
@@ -756,11 +816,11 @@ private fun ListItems(
 }
 
 @Composable
-private fun BlockView(block: Block, context: BlockContext, depth: Int, ancestors: List<BlockId>) {
+private fun BlockView(block: Block, context: BlockContext, depth: Int, ancestors: List<BlockId>, around: PaddingValues = PaddingValues(0.dp)) {
     val style = context.style
     when (block) {
         is Paragraph -> BlockText(block, style.paragraph(block.style).aligned(block.align), context)
-        is Heading -> BlockText(block, style.heading(block.level).aligned(block.align), context, Modifier.padding(top = 8.dp).gripLine())
+        is Heading -> BlockText(block, style.heading(block.level).aligned(block.align), context, Modifier.padding(around).gripLine())
         is CodeBlock -> Box(
             Modifier.fillMaxWidth()
                 .background(style.codeBackground, RoundedCornerShape(8.dp))
@@ -832,8 +892,8 @@ private fun ItemRow(
     marker: @Composable () -> Unit,
 ) {
     Row {
-        Box(Modifier.width(28.dp).gripLine(), contentAlignment = Alignment.TopCenter) { marker() }
-        Column(Modifier.weight(1f)) {
+        Box(Modifier.width(28.dp).alignBy { it.measuredHeight / 2 }.gripLine(), contentAlignment = Alignment.Center) { marker() }
+        Column(Modifier.weight(1f).alignBy(FirstLineMiddle)) {
             Blocks(children, context, depth + 1, ancestors.last(), ancestors, movable = false, gap = context.style.spacing.listItems)
         }
     }
@@ -864,6 +924,7 @@ private fun BlockText(
     val composition = marks.value?.composition
     val text = remember(block.content, composition, context.style, context.editable) { block.content.annotated(context.style, composition, links = !context.editable) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val measured = remember { MeasuredText() }
     val onTap by rememberUpdatedState(context.onTap)
     val onSelect by rememberUpdatedState(context.onSelect)
     val haptics = LocalHapticFeedback.current
@@ -882,9 +943,11 @@ private fun BlockText(
         style = textStyle,
         onTextLayout = {
             layout = it
+            measured.layout = it
             state.layouts[block.id] = it
         },
         modifier = modifier
+            .firstLineMiddle { measured.layout }
             .fillMaxWidth()
             .graphicsLayer()
             .onGloballyPositioned { state.blockPositioned(block.id, it) }
@@ -1082,7 +1145,9 @@ private const val EdgeScrollPerSecond = 8f
 private const val CaretLayoutFrames = 3
 private val CaretHandleWidth = 20.dp
 private val CaretHandleHeight = CaretHandleWidth * (1 + sqrt(2f)) / 2f
+private val HandleTouchSize = 40.dp
 private const val CaretHandleTimeoutMillis = 4000L
 private val SelectionHandleSize = 22.dp
-private val AppleKnobDiameter = 10.dp
-private val AppleHandleTouchWidth = 28.dp
+private val AppleKnobDiameter = 19.dp
+private val AppleHandleTouchWidth = 44.dp
+private val AppleHandleReach = 12.dp

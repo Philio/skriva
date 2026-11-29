@@ -4,12 +4,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.skriva.core.BlockId
 import dev.skriva.core.Position
 import dev.skriva.core.TextRegion
@@ -93,6 +95,50 @@ class SelectionGestureTest {
 
         runOnIdle {
             assertEquals(Position(BlockId(1), 1), state.value.anchor)
+            assertEquals(BlockId(3), state.value.focus)
+        }
+    }
+
+    @Test
+    fun GIVEN_a_selected_word_WHEN_its_end_handle_is_dragged_from_just_below_the_drawn_handle_THEN_the_selection_follows() = runComposeUiTest {
+        val value = valueOf(paragraph(1, "First line"), paragraph(2, "Second line"), paragraph(3, "Third line"))
+            .selectRange(Position(BlockId(1), 0), Position(BlockId(1), 5))
+        val state = SkrivaEditorState(value)
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+        onNodeWithTag(EDITOR).requestFocus()
+        val pitch = onNodeWithText("Third line").getBoundsInRoot().top - onNodeWithText("First line").getBoundsInRoot().top
+
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput {
+            down(Offset(11.dp.toPx(), 32.dp.toPx()))
+            moveBy(Offset(0f, pitch.toPx() / 2))
+            moveBy(Offset(0f, pitch.toPx() / 2))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(Position(BlockId(1), 0), state.value.anchor)
+            assertEquals(BlockId(3), state.value.focus)
+        }
+    }
+
+    @Test
+    fun GIVEN_a_selected_word_WHEN_its_start_handle_is_dragged_from_just_below_the_drawn_handle_THEN_the_selection_follows() = runComposeUiTest {
+        val value = valueOf(paragraph(1, "First line"), paragraph(2, "Second line"), paragraph(3, "Third line"))
+            .selectRange(Position(BlockId(1), 6), Position(BlockId(1), 10))
+        val state = SkrivaEditorState(value)
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+        onNodeWithTag(EDITOR).requestFocus()
+        val pitch = onNodeWithText("Third line").getBoundsInRoot().top - onNodeWithText("First line").getBoundsInRoot().top
+
+        onNodeWithTag(SelectionStartHandleTag).performTouchInput {
+            down(Offset(width - 11.dp.toPx(), 32.dp.toPx()))
+            moveBy(Offset(0f, pitch.toPx() / 2))
+            moveBy(Offset(0f, pitch.toPx() / 2))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(Position(BlockId(1), 10), state.value.anchor)
             assertEquals(BlockId(3), state.value.focus)
         }
     }

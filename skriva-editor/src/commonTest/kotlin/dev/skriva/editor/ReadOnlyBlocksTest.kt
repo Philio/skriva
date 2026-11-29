@@ -34,7 +34,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -170,20 +169,19 @@ class ReadOnlyBlocksTest {
             }
         }
         onNodeWithText("Paragraph 3").performTouchInput { longClick(Offset(10f, centerY)) }
-        val handle = onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot()
-        val past = onNodeWithTag(EDITOR).getBoundsInRoot().bottom + 20.dp
+        val from = onNodeWithTag(SelectionEndHandleTag).boundsOnScreen().center.y
+        val past = onNodeWithTag(EDITOR).boundsOnScreen().bottom + with(density) { 20.dp.toPx() }
         mainClock.autoAdvance = false
-        onRoot().performTouchInput {
-            val from = Offset(((handle.left + handle.right) / 2).toPx(), ((handle.top + handle.bottom) / 2).toPx())
-            down(from)
-            repeat(10) { moveTo(Offset(from.x, from.y + (past.toPx() - from.y) * (it + 1) / 10)) }
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput {
+            down(center)
+            repeat(10) { moveTo(Offset(centerX, centerY + (past - from) * (it + 1) / 10)) }
         }
         val before = runOnIdle { scroll.firstVisibleItemIndex }
 
         mainClock.advanceTimeBy(1_000)
 
         val after = runOnIdle { scroll.firstVisibleItemIndex }
-        onRoot().performTouchInput { up() }
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput { up() }
         assertTrue(after > before, "the blocks stayed at item $after")
     }
 

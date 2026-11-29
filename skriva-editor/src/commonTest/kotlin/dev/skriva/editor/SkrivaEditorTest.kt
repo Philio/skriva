@@ -8,20 +8,21 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.skriva.core.BlockId
 import dev.skriva.core.BulletList
 import dev.skriva.core.Document
@@ -188,5 +189,16 @@ class SkrivaEditorTest {
         onNodeWithText("Hello world").performTouchInput { doubleClick(Offset(10f, centerY)) }
 
         runOnIdle { assertEquals(TextRegion(0, 5), state.value.selection) }
+    }
+
+    @Test
+    fun GIVEN_a_task_WHEN_shown_THEN_its_checkbox_is_centred_on_the_first_line_of_its_text() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(tasks(1, task(2, paragraph(3, "Buy milk")))))
+        setContent { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) }
+
+        val box = onNode(isToggleable()).getBoundsInRoot()
+        val text = onNodeWithText("Buy milk").getBoundsInRoot()
+
+        assertEquals(((text.top + text.bottom) / 2).value, ((box.top + box.bottom) / 2).value, 0.5f)
     }
 }

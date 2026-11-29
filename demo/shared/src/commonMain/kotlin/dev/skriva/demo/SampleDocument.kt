@@ -100,6 +100,7 @@ internal fun sampleValue(): EditorValue {
                 height = 799,
             ).attrs,
         ),
+        paragraph("An aurora photographed from the ISS, courtesy of NASA", style = "caption"),
     )
     val document = Document(blocks)
     val last = document.textBlocks().last()

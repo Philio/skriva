@@ -12,6 +12,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.skriva.core.BlockId
 import dev.skriva.core.Heading
@@ -22,12 +24,12 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SkrivaTypographyTest {
 
-    private val bigHeadings = SkrivaTypography(headings = listOf(TextStyle(fontSize = 40.sp)))
+    private val bigHeadings = SkrivaTypography(headings = listOf(SkrivaHeadingStyle(TextStyle(fontSize = 40.sp))))
     private val serifBody = SkrivaTypography(body = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontFamily = FontFamily.Serif))
 
     @Test
     fun GIVEN_a_custom_heading_size_WHEN_heading_1_is_resolved_THEN_it_takes_that_size_over_the_body() {
-        val typography = SkrivaTypography(headings = listOf(TextStyle(fontSize = 40.sp)))
+        val typography = SkrivaTypography(headings = listOf(SkrivaHeadingStyle(TextStyle(fontSize = 40.sp))))
 
         val heading = typography.heading(1)
 
@@ -37,7 +39,7 @@ class SkrivaTypographyTest {
 
     @Test
     fun GIVEN_two_heading_styles_WHEN_heading_5_is_resolved_THEN_the_last_style_is_used() {
-        val typography = SkrivaTypography(headings = listOf(TextStyle(fontSize = 30.sp), TextStyle(fontSize = 24.sp)))
+        val typography = SkrivaTypography(headings = listOf(SkrivaHeadingStyle(TextStyle(fontSize = 30.sp)), SkrivaHeadingStyle(TextStyle(fontSize = 24.sp))))
 
         assertEquals(24.sp, typography.heading(5).fontSize)
     }
@@ -82,6 +84,32 @@ class SkrivaTypographyTest {
 
         assertEquals(40.sp, onNodeWithText("Heading 1", useUnmergedTree = true).layout().layoutInput.style.fontSize)
     }
+
+    @Test
+    fun GIVEN_the_default_typography_WHEN_read_THEN_it_follows_the_material3_type_scale() {
+        val typography = SkrivaTypography.Default
+
+        assertEquals(listOf(16.sp, 24.sp, 0.5.sp), typography.body.scale())
+        assertEquals(
+            listOf(listOf(28.sp, 36.sp, 0.sp), listOf(24.sp, 32.sp, 0.sp), listOf(22.sp, 28.sp, 0.sp), listOf(16.sp, 24.sp, 0.2.sp)),
+            (1..4).map { typography.heading(it).scale() },
+        )
+        assertEquals(listOf(FontWeight.Normal, FontWeight.Normal, FontWeight.Normal, FontWeight.Medium), (1..4).map { typography.heading(it).fontWeight })
+        assertEquals(listOf(14.sp, 20.sp), typography.code.scale().take(2))
+        assertEquals(listOf(14.sp, 20.sp, 0.1.sp), typography.toolbarLabel.scale())
+        assertEquals(listOf(14.sp, 20.sp, 0.1.sp), typography.menuItem.scale())
+        assertEquals(FontWeight.Medium, typography.menuItem.fontWeight)
+    }
+
+    @Test
+    fun GIVEN_the_default_typography_WHEN_read_THEN_headings_have_space_above_and_below() {
+        val headings = SkrivaTypography.Default.headings
+
+        assertEquals(listOf(8.dp, 8.dp, 8.dp, 8.dp), headings.map { it.spaceAbove })
+        assertEquals(listOf(8.dp, 8.dp, 8.dp, 8.dp), headings.map { it.spaceBelow })
+    }
+
+    private fun TextStyle.scale() = listOf(fontSize, lineHeight, letterSpacing)
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()

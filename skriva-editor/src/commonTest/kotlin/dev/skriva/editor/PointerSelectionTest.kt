@@ -1,5 +1,11 @@
 package dev.skriva.editor
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +26,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import dev.skriva.core.BlockId
+import dev.skriva.core.TextRegion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -233,6 +242,56 @@ class PointerSelectionTest {
         }
 
         runOnIdle { assertEquals(listOf(HapticFeedbackType.TextHandleMove), haptics.performed.distinct()) }
+    }
+
+    @Test
+    fun GIVEN_a_tapped_paragraph_WHEN_the_caret_handle_is_dragged_from_just_below_the_drawn_handle_THEN_the_caret_follows() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello world"), paragraph(2, "Second line")))
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+        val text = onNodeWithText("Hello world")
+        val layout = text.layout()
+        text.performTouchInput { click(layout.inside(1)) }
+        val handle = onNodeWithTag(CaretHandleTag).boundsOnScreen()
+        val second = onNodeWithText("Second line").boundsOnScreen()
+
+        onNodeWithTag(CaretHandleTag).performTouchInput {
+            down(Offset(centerX + 15.dp.toPx(), second.center.y - handle.top))
+            moveBy(Offset(layout.inside(8).x - layout.inside(1).x, 0f))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(BlockId(1), state.value.focus)
+            assertEquals(TextRegion.caret(8), state.value.selection)
+        }
+    }
+
+    @Test
+    fun GIVEN_a_bar_laid_over_the_editor_below_the_caret_line_WHEN_the_caret_droplet_is_dragged_THEN_the_caret_moves() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello world")))
+        var pressed = false
+        setContent {
+            AndroidLook {
+                Box(Modifier.fillMaxSize()) {
+                    SkrivaEditor(state, TestEditorColors, Modifier.fillMaxSize().testTag(EDITOR))
+                    Box(Modifier.padding(top = 24.dp).fillMaxWidth().height(80.dp).clickable { pressed = true })
+                }
+            }
+        }
+        val text = onNodeWithText("Hello world")
+        val layout = text.layout()
+        text.performTouchInput { click(layout.inside(1)) }
+
+        onNodeWithTag(CaretHandleTag).performTouchInput {
+            down(center)
+            moveBy(Offset(layout.inside(8).x - layout.inside(1).x, 0f))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(TextRegion.caret(8), state.value.selection)
+            assertEquals(false, pressed)
+        }
     }
 
     private class RecordingHaptics : HapticFeedback {

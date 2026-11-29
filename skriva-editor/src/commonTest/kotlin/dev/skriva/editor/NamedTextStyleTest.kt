@@ -32,12 +32,11 @@ class NamedTextStyleTest {
     private val config = SkrivaConfig(
         textStyles = listOf(
             SkrivaTextStyle("caption", "Caption", TextStyle(fontSize = 13.sp)),
-            SkrivaTextStyle("lead", "Lead", TextStyle(fontSize = 21.sp)),
         ),
     )
 
     @Test
-    fun GIVEN_named_text_styles_WHEN_the_text_menu_opens_THEN_they_sit_among_the_headings_from_biggest_to_smallest() = runComposeUiTest {
+    fun GIVEN_a_named_text_style_WHEN_the_text_menu_opens_THEN_the_options_run_from_biggest_to_smallest() = runComposeUiTest {
         show(paragraph(1, "Hello"))
 
         onNodeWithContentDescription("Text style").performClick()
@@ -45,7 +44,7 @@ class NamedTextStyleTest {
         val options = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
             .fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].joinToString() }
-        assertEquals(listOf("Heading 1", "Heading 2", "Lead", "Heading 3", "Text", "Caption"), options)
+        assertEquals(listOf("Heading 1", "Heading 2", "Heading 3", "Text", "Caption"), options)
     }
 
     @Test

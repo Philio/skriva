@@ -42,20 +42,29 @@ data class SkrivaSpacing(
 )
 
 @Immutable
+data class SkrivaHeadingStyle(
+    val text: TextStyle,
+    val spaceAbove: Dp = 0.dp,
+    val spaceBelow: Dp = 0.dp,
+)
+
+@Immutable
 data class SkrivaTypography(
-    val body: TextStyle = TextStyle(fontSize = 17.sp, lineHeight = 24.sp),
-    val headings: List<TextStyle> = listOf(
-        TextStyle(fontSize = 28.sp, lineHeight = 36.4.sp, fontWeight = FontWeight.Bold),
-        TextStyle(fontSize = 23.sp, lineHeight = 29.9.sp, fontWeight = FontWeight.Bold),
-        TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold),
-        TextStyle(fontSize = 18.sp, lineHeight = 23.4.sp, fontWeight = FontWeight.Bold),
+    val body: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp),
+    val headings: List<SkrivaHeadingStyle> = listOf(
+        SkrivaHeadingStyle(TextStyle(fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal), spaceAbove = 8.dp, spaceBelow = 8.dp),
+        SkrivaHeadingStyle(TextStyle(fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal), spaceAbove = 8.dp, spaceBelow = 8.dp),
+        SkrivaHeadingStyle(TextStyle(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal), spaceAbove = 8.dp, spaceBelow = 8.dp),
+        SkrivaHeadingStyle(TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.2.sp, fontWeight = FontWeight.Medium), spaceAbove = 8.dp, spaceBelow = 8.dp),
     ),
-    val code: TextStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, lineHeight = 21.sp),
-    val toolbarLabel: TextStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-    val menuItem: TextStyle = TextStyle(fontSize = 15.sp),
+    val code: TextStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp),
+    val toolbarLabel: TextStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp, fontWeight = FontWeight.Medium),
+    val menuItem: TextStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp, fontWeight = FontWeight.Medium),
 ) {
-    fun heading(level: Int): TextStyle =
-        if (headings.isEmpty()) body else body.merge(headings[(level - 1).coerceIn(0, headings.lastIndex)])
+    fun heading(level: Int): TextStyle = headingStyle(level)?.let { body.merge(it.text) } ?: body
+
+    internal fun headingStyle(level: Int): SkrivaHeadingStyle? =
+        if (headings.isEmpty()) null else headings[(level - 1).coerceIn(0, headings.lastIndex)]
 
     companion object {
         val Default: SkrivaTypography = SkrivaTypography()

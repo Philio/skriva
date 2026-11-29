@@ -19,6 +19,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import dev.skriva.core.BlockId
 import dev.skriva.core.Position
 import dev.skriva.core.selectRange
@@ -37,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -172,6 +175,36 @@ class TextMenuTest {
         runOnIdle {
             assertEquals(TextToolbarStatus.Shown, menu.status)
             assertEquals(before.top - 40f, assertNotNull(menu.rect).top, 1f)
+        }
+    }
+
+    @Test
+    fun GIVEN_a_double_tapped_word_on_android_WHEN_the_menu_shows_THEN_it_leaves_room_for_the_handles_below_the_line() = runComposeUiTest {
+        val menu = RecordingTextToolbar()
+        editorShowing("Hello world", menu, SelectionLook.Android)
+        val text = onNodeWithText("Hello world")
+
+        text.performTouchInput { doubleClick(text.layout().inside(8)) }
+
+        val line = text.getBoundsInRoot()
+        val below = with(density) { (line.bottom + 22.dp).toPx() }
+        runOnIdle { assertTrue(menu.rect!!.bottom >= below - 1f, "the menu rect ${menu.rect} stops above the handles at $below") }
+    }
+
+    @Test
+    fun GIVEN_a_double_tapped_word_on_apple_WHEN_the_menu_shows_THEN_it_leaves_room_for_the_knobs_and_their_reach_above_and_below_the_line() = runComposeUiTest {
+        val menu = RecordingTextToolbar()
+        editorShowing("Hello world", menu, SelectionLook.Apple)
+        val text = onNodeWithText("Hello world")
+
+        text.performTouchInput { doubleClick(text.layout().inside(8)) }
+
+        val line = text.getBoundsInRoot()
+        val above = with(density) { (line.top - 31.dp).toPx() }
+        val below = with(density) { (line.bottom + 31.dp).toPx() }
+        runOnIdle {
+            assertTrue(menu.rect!!.top <= above + 1f, "the menu rect ${menu.rect} starts below the start knob at $above")
+            assertTrue(menu.rect!!.bottom >= below - 1f, "the menu rect ${menu.rect} stops above the end knob at $below")
         }
     }
 

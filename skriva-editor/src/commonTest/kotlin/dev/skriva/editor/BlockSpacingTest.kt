@@ -12,12 +12,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.skriva.core.Block
 import dev.skriva.core.BlockId
+import dev.skriva.core.Blockquote
+import dev.skriva.core.Heading
+import dev.skriva.core.InlineContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -68,6 +73,36 @@ class BlockSpacingTest {
             assertEquals(BlockId(2), state.value.focus)
             assertEquals(3, state.value.selection.start)
         }
+    }
+
+    @Test
+    fun GIVEN_a_document_that_starts_with_a_heading_WHEN_shown_THEN_the_heading_starts_at_the_top_of_the_editor() = runComposeUiTest {
+        show(SkrivaSpacing(), Heading(BlockId(1), level = 1, content = InlineContent("Title")), paragraph(2, "One"))
+
+        assertEquals(onNodeWithTag(EDITOR).getBoundsInRoot().top.value, onNodeWithText("Title").getBoundsInRoot().top.value, 0.5f)
+    }
+
+    @Test
+    fun GIVEN_a_heading_style_with_space_around_it_WHEN_the_heading_sits_between_paragraphs_THEN_that_space_adds_to_the_block_gaps() = runComposeUiTest {
+        val typography = SkrivaTypography(headings = listOf(SkrivaHeadingStyle(TextStyle(fontSize = 24.sp, lineHeight = 32.sp), spaceAbove = 20.dp, spaceBelow = 10.dp)))
+        val state = SkrivaEditorState(valueOf(paragraph(1, "One"), Heading(BlockId(2), level = 1, content = InlineContent("Title")), paragraph(3, "Two")))
+        setContent {
+            SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR).fillMaxSize(), config = SkrivaConfig(spacing = SkrivaSpacing(blocks = 8.dp)), typography = typography)
+        }
+
+        assertGap(28.dp, above = "One", below = "Title")
+        assertGap(18.dp, above = "Title", below = "Two")
+    }
+
+    @Test
+    fun GIVEN_a_quote_that_ends_with_a_heading_WHEN_shown_THEN_only_the_block_gap_follows_it() = runComposeUiTest {
+        show(
+            SkrivaSpacing(),
+            Blockquote(BlockId(1), listOf(paragraph(2, "One"), Heading(BlockId(3), level = 2, content = InlineContent("Title")))),
+            paragraph(4, "After"),
+        )
+
+        assertGap(SkrivaSpacing().blocks, above = "Title", below = "After")
     }
 
     private fun ComposeUiTest.show(spacing: SkrivaSpacing, vararg blocks: Block): SkrivaEditorState {

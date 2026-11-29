@@ -2,7 +2,10 @@ package dev.skriva.editor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.unit.toSize
 import dev.skriva.core.Block
 import dev.skriva.core.BlockId
 import dev.skriva.core.BulletList
@@ -45,3 +48,8 @@ fun valueOf(vararg blocks: Block, focus: Long = blocks.first().id.value, caret: 
 
 val EditorValue.texts: List<String>
     get() = document.textBlocks().map { it.content.text }
+
+fun SemanticsNodeInteraction.boundsOnScreen(): Rect {
+    val node = fetchSemanticsNode()
+    return Rect(node.positionOnScreen, node.size.toSize())
+}

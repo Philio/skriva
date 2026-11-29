@@ -1,8 +1,8 @@
 package dev.skriva.editor
 
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -325,6 +325,18 @@ class ReorderModeTest {
             item(16, paragraph(17, "B")),
         ),
     )
+
+    @Test
+    fun GIVEN_a_heading_between_paragraphs_WHEN_it_is_lifted_past_the_next_THEN_that_paragraph_slides_up_to_where_it_lands() = runComposeUiTest {
+        editorShowing(valueOf(paragraph(1, "One"), Heading(BlockId(2), level = 2, content = InlineContent("Two")), paragraph(3, "Three")), reorder = true)
+        val one = onNodeWithText("One").getBoundsInRoot()
+        val two = onNodeWithText("Two").getBoundsInRoot()
+        val three = onNodeWithText("Three").getBoundsInRoot()
+
+        lift(grip = 1, by = three.bottom - two.bottom)
+
+        assertAbout(one.bottom + SkrivaSpacing().blocks, onNodeWithText("Three").getBoundsInRoot().top)
+    }
 
     private fun assertAbout(expected: Dp, actual: Dp) = assertEquals(expected.value, actual.value, 0.5f)
 

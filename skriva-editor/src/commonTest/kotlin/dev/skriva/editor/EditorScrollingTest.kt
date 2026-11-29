@@ -112,14 +112,15 @@ class EditorScrollingTest {
         val state = editorShowing(long, scroll = scroll, android = true)
         onNodeWithTag(EDITOR).requestFocus()
         runOnIdle { state.edit { it.selectRange(Position(BlockId(5), 0), Position(BlockId(5), 9)) } }
-        val textBefore = onNodeWithText("Paragraph 5").getBoundsInRoot()
-        val handleBefore = onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot()
+        val textBefore = onNodeWithText("Paragraph 5").boundsOnScreen()
+        val handleBefore = onNodeWithTag(SelectionEndHandleTag).boundsOnScreen()
+        val dp = with(density) { 1.dp.toPx() }
 
-        runOnIdle { scroll.dispatchRawDelta(with(density) { 60.dp.toPx() }) }
+        runOnIdle { scroll.dispatchRawDelta(60 * dp) }
 
-        val moved = onNodeWithText("Paragraph 5").getBoundsInRoot().top - textBefore.top
-        assertEquals(-60f, moved.value, 1f)
-        assertEquals(moved.value, (onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot().top - handleBefore.top).value, 1f)
+        val moved = onNodeWithText("Paragraph 5").boundsOnScreen().top - textBefore.top
+        assertEquals(-60 * dp, moved, dp)
+        assertEquals(moved, onNodeWithTag(SelectionEndHandleTag).boundsOnScreen().top - handleBefore.top, dp)
     }
 
     @Test
@@ -205,14 +206,14 @@ class EditorScrollingTest {
         runOnIdle { state.edit { it.selectRange(Position(BlockId(2), 0), Position(BlockId(2), 9)) } }
         val step = with(density) { 4.dp.toPx() }
         scrollEditor(scroll, step)
-        val textBefore = onNodeWithText(eightLines(2)).getBoundsInRoot()
-        val handleBefore = onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot()
+        val textBefore = onNodeWithText(eightLines(2)).boundsOnScreen()
+        val handleBefore = onNodeWithTag(SelectionEndHandleTag).boundsOnScreen()
 
         scrollEditor(scroll, step)
 
-        val moved = onNodeWithText(eightLines(2)).getBoundsInRoot().top - textBefore.top
-        assertEquals(-4f, moved.value, 0.5f)
-        assertEquals(moved.value, (onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot().top - handleBefore.top).value, 0.5f)
+        val moved = onNodeWithText(eightLines(2)).boundsOnScreen().top - textBefore.top
+        assertEquals(-step, moved, step / 8)
+        assertEquals(moved, onNodeWithTag(SelectionEndHandleTag).boundsOnScreen().top - handleBefore.top, step / 8)
     }
 
     @Test
@@ -238,22 +239,23 @@ class EditorScrollingTest {
         val state = editorShowing(long, scroll = scroll, android = true)
         onNodeWithTag(EDITOR).requestFocus()
         runOnIdle { state.edit { it.selectRange(Position(BlockId(3), 0), Position(BlockId(4), 9)) } }
-        val handle = onNodeWithTag(SelectionStartHandleTag).getBoundsInRoot()
         val pitch = (onNodeWithText("Paragraph 6").getBoundsInRoot().top - onNodeWithText("Paragraph 3").getBoundsInRoot().top) / 3
-        val grip = with(density) { Offset(((handle.left + handle.right) / 2).toPx(), ((handle.top + handle.bottom) / 2).toPx()) }
         val step = with(density) { pitch.toPx() }
-        onRoot().performTouchInput {
-            down(grip)
-            repeat(3) { moveBy(Offset(0f, step)) }
+        var finger = onNodeWithTag(SelectionStartHandleTag).boundsOnScreen().center
+        onNodeWithTag(SelectionStartHandleTag).performTouchInput { down(center) }
+        repeat(3) {
+            finger += Offset(0f, step)
+            moveHandleTo(SelectionStartHandleTag, finger)
         }
         runOnIdle { assertEquals(BlockId(6), state.value.focus) }
 
         scrollEditor(scroll, step * 6)
         runOnIdle { assertTrue(scroll.firstVisibleItemIndex > 3) }
-        onRoot().performTouchInput {
-            repeat(3) { moveBy(Offset(0f, step)) }
-            up()
+        repeat(3) {
+            finger += Offset(0f, step)
+            moveHandleTo(SelectionStartHandleTag, finger)
         }
+        onNodeWithTag(SelectionStartHandleTag).performTouchInput { up() }
 
         runOnIdle {
             assertEquals(Position(BlockId(4), 9), state.value.anchor)
@@ -303,14 +305,13 @@ class EditorScrollingTest {
         val editor = onNodeWithTag(EDITOR).getBoundsInRoot()
         mainClock.autoAdvance = false
 
-        pullHandle(SelectionEndHandleTag, to = editor.bottom + 20.dp, release = false)
-
+        val held = pullHandle(SelectionEndHandleTag, to = editor.bottom + 20.dp, release = false)
         repeat(20) {
-            onRoot().performTouchInput { moveBy(Offset(0f, if (it % 2 == 0) 2f else -2f)) }
+            moveHandleTo(SelectionEndHandleTag, held + Offset(0f, if (it % 2 == 0) 2f else 0f))
             mainClock.advanceTimeByFrame()
         }
 
-        onRoot().performTouchInput { up() }
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput { up() }
         runOnIdle { assertTrue(state.value.focus.value <= lastShown + 10, "the selection ran on to ${state.value.focus}, with paragraph $lastShown last on screen") }
     }
 
@@ -327,7 +328,7 @@ class EditorScrollingTest {
         mainClock.advanceTimeBy(1_000)
 
         val after = runOnIdle { scroll.firstVisibleItemIndex to state.value.focus.value }
-        onRoot().performTouchInput { up() }
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput { up() }
         assertTrue(after.first > before.first, "the editor stayed at item ${after.first}")
         assertTrue(after.second > before.second, "the selection stayed at paragraph ${after.second}")
     }
@@ -346,7 +347,7 @@ class EditorScrollingTest {
         mainClock.advanceTimeBy(1_000)
 
         val after = runOnIdle { scroll.firstVisibleItemIndex to state.value.selectionEnds().first.block.value }
-        onRoot().performTouchInput { up() }
+        onNodeWithTag(SelectionStartHandleTag).performTouchInput { up() }
         assertTrue(after.first < before.first, "the editor stayed at item ${after.first}")
         assertTrue(after.second < before.second, "the selection stayed at paragraph ${after.second}")
     }
@@ -372,17 +373,24 @@ class EditorScrollingTest {
         return state
     }
 
-    private fun ComposeUiTest.pullHandle(tag: String, to: Dp, release: Boolean) {
-        val handle = onNodeWithTag(tag).getBoundsInRoot()
-        val x = with(density) { ((handle.left + handle.right) / 2).toPx() }
-        val from = with(density) { ((handle.top + handle.bottom) / 2).toPx() }
-        val end = with(density) { to.toPx() }
-        onRoot().performTouchInput {
-            down(Offset(x, from))
-            repeat(10) { moveTo(Offset(x, from + (end - from) * (it + 1) / 10)) }
-            if (release) up()
+    private fun ComposeUiTest.pullHandle(tag: String, to: Dp, release: Boolean): Offset {
+        val editor = onNodeWithTag(EDITOR)
+        val target = editor.boundsOnScreen().top + with(density) { (to - editor.getBoundsInRoot().top).toPx() }
+        val from = onNodeWithTag(tag).boundsOnScreen().center
+        onNodeWithTag(tag).performTouchInput { down(center) }
+        var finger = from
+        repeat(10) {
+            finger = Offset(from.x, from.y + (target - from.y) * (it + 1) / 10)
+            moveHandleTo(tag, finger)
         }
+        if (release) onNodeWithTag(tag).performTouchInput { up() }
         waitForIdle()
+        return finger
+    }
+
+    private fun ComposeUiTest.moveHandleTo(tag: String, onScreen: Offset) {
+        val handle = onNodeWithTag(tag).boundsOnScreen()
+        onNodeWithTag(tag).performTouchInput { moveTo(onScreen - handle.topLeft) }
     }
 
     private fun ComposeUiTest.scrollEditor(scroll: LazyListState, by: Float) {

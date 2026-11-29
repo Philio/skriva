@@ -43,9 +43,9 @@ class NamedStyleTest {
     fun `GIVEN a heading WHEN a named style is set THEN it becomes a styled paragraph`() {
         val value = editor { heading(1, "Ti|tle", align = TextAlign.Right) }
 
-        val result = value.setTextType(TextType.Styled("lead"))
+        val result = value.setTextType(TextType.Styled("caption"))
 
-        assertEquals("""paragraph (lead) right "Ti|tle"""", result.render())
+        assertEquals("""paragraph (caption) right "Ti|tle"""", result.render())
     }
 
     @Test

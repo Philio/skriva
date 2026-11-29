@@ -37,6 +37,7 @@ import dev.skriva.editor.SkrivaEditorColors
 import dev.skriva.editor.SkrivaEditorState
 import dev.skriva.editor.SkrivaInternalApi
 import dev.skriva.editor.SkrivaToolbarColors
+import dev.skriva.editor.SkrivaHeadingStyle
 import dev.skriva.editor.SkrivaTypography
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,8 +112,20 @@ class SkrivaMaterial3DefaultsTest {
     }
 
     @Test
+    fun GIVEN_a_material_label_typeface_WHEN_typography_is_read_THEN_menu_items_use_it() = runComposeUiTest {
+        var read: SkrivaTypography? = null
+        setContent {
+            MaterialTheme(typography = Typography(labelLarge = TextStyle(fontFamily = FontFamily.Serif))) {
+                read = SkrivaMaterial3Defaults.typography()
+            }
+        }
+
+        runOnIdle { assertEquals(FontFamily.Serif, read!!.menuItem.fontFamily) }
+    }
+
+    @Test
     fun GIVEN_a_base_with_its_own_heading_typeface_WHEN_typography_is_read_THEN_headings_keep_it() = runComposeUiTest {
-        val base = SkrivaTypography(headings = listOf(TextStyle(fontFamily = FontFamily.Monospace, fontSize = 32.sp)))
+        val base = SkrivaTypography(headings = listOf(SkrivaHeadingStyle(TextStyle(fontFamily = FontFamily.Monospace, fontSize = 32.sp))))
         lateinit var skriva: SkrivaTypography
 
         setContent { MaterialTheme(scheme, typography = typography) { skriva = SkrivaMaterial3Defaults.typography(base) } }
@@ -188,6 +201,6 @@ class SkrivaMaterial3DefaultsTest {
         onNodeWithText("Themed").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         assertEquals(scheme.onSurface, results.single().layoutInput.style.color)
         assertEquals(FontFamily.Serif, results.single().layoutInput.style.fontFamily)
-        assertEquals(17.sp, results.single().layoutInput.style.fontSize)
+        assertEquals(16.sp, results.single().layoutInput.style.fontSize)
     }
 }

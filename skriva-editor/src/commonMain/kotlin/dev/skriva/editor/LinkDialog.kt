@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -60,7 +61,7 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: SkrivaLabels, onDismis
         ) {
             BasicText(
                 if (existing != null) labels.editLink else labels.addLink,
-                style = style.menuItem.copy(color = style.menuContentColor, fontSize = 18.sp, fontWeight = FontWeight.Medium),
+                style = style.menuItem.merge(DialogHeadline).copy(color = style.menuContentColor),
             )
             if (!selected) LinkField(labels.linkText, text, Modifier.focusRequester(firstField)) { text = it }
             LinkField(labels.link, address, if (selected) Modifier.focusRequester(firstField) else Modifier, KeyboardType.Uri) { address = it }
@@ -87,7 +88,7 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: SkrivaLabels, onDismis
 private fun LinkField(label: String, value: String, modifier: Modifier, keyboardType: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) {
     val style = currentToolbarStyle()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(label, style = style.menuItem.copy(color = style.menuContentColor, fontSize = 13.sp))
+        BasicText(label, style = style.menuItem.merge(FieldLabel).copy(color = style.menuContentColor))
         BasicTextField(
             value,
             onChange,
@@ -96,7 +97,7 @@ private fun LinkField(label: String, value: String, modifier: Modifier, keyboard
                 .border(1.dp, style.menuBorderColor, FieldShape)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .semantics { contentDescription = label },
-            textStyle = style.menuItem.copy(color = style.menuContentColor),
+            textStyle = style.menuItem.merge(FieldText).copy(color = style.menuContentColor),
             singleLine = true,
             cursorBrush = SolidColor(style.accentColor),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -123,3 +124,7 @@ internal fun withScheme(address: String): String =
 
 private val DialogShape = RoundedCornerShape(16.dp)
 private val FieldShape = RoundedCornerShape(8.dp)
+
+private val DialogHeadline = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal)
+private val FieldLabel = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp, fontWeight = FontWeight.Normal)
+private val FieldText = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp, fontWeight = FontWeight.Normal)
