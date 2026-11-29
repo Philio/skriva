@@ -12,6 +12,8 @@ fun editor(build: BlocksBuilder.() -> Unit): EditorValue {
     )
 }
 
+fun documentOf(build: BlocksBuilder.() -> Unit): Document = Document(BlocksBuilder(IdSource(), Markers()).apply(build).blocks)
+
 fun inline(marked: String): InlineContent = parse(marked).content
 
 fun InlineContent.render(): String = render(this, selection = null, composition = null, anchor = null)

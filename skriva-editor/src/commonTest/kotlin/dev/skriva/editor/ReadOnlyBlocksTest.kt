@@ -1,26 +1,44 @@
 package dev.skriva.editor
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.skriva.core.BlockId
 import dev.skriva.core.BulletList
 import dev.skriva.core.CustomBlock
@@ -36,6 +54,9 @@ import dev.skriva.core.TaskItem
 import dev.skriva.core.TaskList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, SkrivaInternalApi::class)
 class ReadOnlyBlocksTest {
@@ -107,6 +128,90 @@ class ReadOnlyBlocksTest {
         onNodeWithText("1.").assertExists()
         onNodeWithText("2.").assertExists()
         onNodeWithText("•").assertExists()
+    }
+
+    @Test
+    fun GIVEN_selectable_blocks_WHEN_a_word_is_long_pressed_THEN_the_menu_offers_copy_and_select_all_only() = runComposeUiTest {
+        val menu = RecordingMenu()
+        setContent {
+            CompositionLocalProvider(LocalTextToolbar provides menu, LocalClipboard provides InMemoryClipboard()) {
+                AndroidLook { SkrivaBlocks(Document(listOf(paragraph(1, "Hello world"))), TestEditorColors, selectable = true) }
+            }
+        }
+
+        onNodeWithText("Hello world").performTouchInput { longClick(Offset(10f, centerY)) }
+
+        runOnIdle {
+            assertEquals(TextToolbarStatus.Shown, menu.status)
+            assertNotNull(menu.copy)
+            assertNotNull(menu.selectAll)
+            assertNull(menu.paste)
+            assertNull(menu.cut)
+        }
+    }
+
+    @Test
+    fun GIVEN_long_selectable_blocks_WHEN_a_selection_handle_is_held_past_the_bottom_THEN_they_scroll() = runComposeUiTest {
+        val scroll = LazyListState()
+        setContent {
+            CompositionLocalProvider(LocalTextToolbar provides RecordingMenu(), LocalClipboard provides InMemoryClipboard()) {
+                AndroidLook {
+                    Column(Modifier.fillMaxSize()) {
+                        SkrivaBlocks(
+                            Document((1L..300L).map { paragraph(it, "Paragraph $it") }),
+                            TestEditorColors,
+                            Modifier.weight(1f).fillMaxWidth().testTag(EDITOR),
+                            scrollState = scroll,
+                            selectable = true,
+                        )
+                        Spacer(Modifier.fillMaxWidth().height(60.dp))
+                    }
+                }
+            }
+        }
+        onNodeWithText("Paragraph 3").performTouchInput { longClick(Offset(10f, centerY)) }
+        val handle = onNodeWithTag(SelectionEndHandleTag).getBoundsInRoot()
+        val past = onNodeWithTag(EDITOR).getBoundsInRoot().bottom + 20.dp
+        mainClock.autoAdvance = false
+        onRoot().performTouchInput {
+            val from = Offset(((handle.left + handle.right) / 2).toPx(), ((handle.top + handle.bottom) / 2).toPx())
+            down(from)
+            repeat(10) { moveTo(Offset(from.x, from.y + (past.toPx() - from.y) * (it + 1) / 10)) }
+        }
+        val before = runOnIdle { scroll.firstVisibleItemIndex }
+
+        mainClock.advanceTimeBy(1_000)
+
+        val after = runOnIdle { scroll.firstVisibleItemIndex }
+        onRoot().performTouchInput { up() }
+        assertTrue(after > before, "the blocks stayed at item $after")
+    }
+
+    private class RecordingMenu : TextToolbar {
+        var copy: (() -> Unit)? = null
+        var paste: (() -> Unit)? = null
+        var cut: (() -> Unit)? = null
+        var selectAll: (() -> Unit)? = null
+        override var status: TextToolbarStatus = TextToolbarStatus.Hidden
+            private set
+
+        override fun showMenu(
+            rect: Rect,
+            onCopyRequested: (() -> Unit)?,
+            onPasteRequested: (() -> Unit)?,
+            onCutRequested: (() -> Unit)?,
+            onSelectAllRequested: (() -> Unit)?,
+        ) {
+            copy = onCopyRequested
+            paste = onPasteRequested
+            cut = onCutRequested
+            selectAll = onSelectAllRequested
+            status = TextToolbarStatus.Shown
+        }
+
+        override fun hide() {
+            status = TextToolbarStatus.Hidden
+        }
     }
 
     private fun ComposeUiTest.show(document: Document, config: SkrivaConfig = SkrivaConfig(), uriHandler: UriHandler? = null) {

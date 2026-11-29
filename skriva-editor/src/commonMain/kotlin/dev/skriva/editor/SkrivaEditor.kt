@@ -4,8 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
@@ -15,17 +15,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -44,16 +46,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -68,9 +73,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -86,6 +94,7 @@ import androidx.compose.ui.semantics.setSelection
 import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,7 +128,6 @@ import dev.skriva.core.moveCaretRight
 import dev.skriva.core.outdentListItem
 import dev.skriva.core.selectRange
 import dev.skriva.core.selectionEnds
-import dev.skriva.core.selectionIn
 import dev.skriva.core.setSelection
 import dev.skriva.core.toggleMark
 import dev.skriva.core.toggleTask
@@ -135,7 +143,25 @@ fun SkrivaEditor(
     modifier: Modifier = Modifier,
     config: SkrivaConfig = SkrivaConfig.Default,
     typography: SkrivaTypography = SkrivaTypography.Default,
+    scrollState: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     checkbox: @Composable (checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) -> Unit = { checked, onCheckedChange -> SkrivaEditorDefaults.Checkbox(checked, onCheckedChange, colors) },
+) {
+    EditorSurface(state, colors, modifier, config, typography, scrollState, contentPadding, checkbox, editable = true, selectable = true)
+}
+
+@Composable
+internal fun EditorSurface(
+    state: SkrivaEditorState,
+    colors: SkrivaEditorColors,
+    modifier: Modifier,
+    config: SkrivaConfig,
+    typography: SkrivaTypography,
+    scrollState: LazyListState,
+    contentPadding: PaddingValues,
+    checkbox: @Composable (checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) -> Unit,
+    editable: Boolean,
+    selectable: Boolean,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard by rememberUpdatedState(LocalSoftwareKeyboardController.current)
@@ -152,44 +178,57 @@ fun SkrivaEditor(
     }
     var editorFocused by remember { mutableStateOf(false) }
     val resolvedStyle = remember(config, colors, typography) { config.editorStyle(colors, typography) }
-    val caretAlpha = remember { mutableFloatStateOf(1f) }
-    val selectInBlock: (BlockId, Int, Int) -> Unit = remember(state, focusRequester) {
+    val caretAlpha = remember(editable) { mutableFloatStateOf(if (editable) 1f else 0f) }
+    val selectInBlock: (BlockId, Int, Int) -> Unit = remember(state, focusRequester, editable) {
         { id, start, end ->
             state.edit { it.focusAt(id, start).setSelection(start, end) }
-            if (start == end) state.showCaretHandle() else state.caretHandleVisible = false
-            focusRequester.requestFocus()
-            keyboard?.show()
+            if (editable) {
+                if (start == end) state.showCaretHandle() else state.caretHandleVisible = false
+                focusRequester.requestFocus()
+                keyboard?.show()
+            } else if (start != end) {
+                focusRequester.requestFocus()
+            }
         }
     }
     val focusBlock: (BlockId, Int) -> Unit = remember(selectInBlock) { { id, offset -> selectInBlock(id, offset, offset) } }
-    val context = remember(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, config.labels, blockTypes, checkbox) {
-        BlockContext(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, config.labels, blockTypes, checkbox)
+    val context = remember(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, config.labels, blockTypes, checkbox, editable, selectable) {
+        BlockContext(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, config.labels, blockTypes, checkbox, editable, selectable)
     }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(state.reorderMode) {
         if (state.reorderMode) focusManager.clearFocus()
     }
+    DisposableEffect(state, scrollState) {
+        state.scroll = scrollState
+        onDispose { if (state.scroll === scrollState) state.scroll = null }
+    }
+    LaunchedEffect(state, state.reorderMode) {
+        withFrameNanos { }
+        state.keepAnchor()
+    }
     val blocks by remember(state) { derivedStateOf { state.value.document.blocks } }
-    val caretRevealer = remember { BringIntoViewRequester() }
     val keyboardInsets = WindowInsets.ime
     val density = LocalDensity.current
 
-    LaunchedEffect(state, editorFocused) {
-        if (!editorFocused) return@LaunchedEffect
+    LaunchedEffect(state, editorFocused, scrollState, editable) {
+        if (!editorFocused || !editable) return@LaunchedEffect
         snapshotFlow {
             val value = state.value
             CaretPlace(value.focus, value.selection.end, value.document.leafIndexOf(value.focus), keyboardInsets.getBottom(density))
         }
             .collectLatest {
                 withFrameNanos { }
-                val caret = state.caretRectInEditor(Position(state.value.focus, state.value.selection.end))
-                    ?: return@collectLatest
-                caretRevealer.bringIntoView(caret.inflate(with(density) { CaretRevealMargin.toPx() }))
+                if (state.edgeDrag == null) state.revealCaret(scrollState, with(density) { CaretRevealMargin.toPx() })
             }
     }
 
-    LaunchedEffect(state, editorFocused) {
-        if (!editorFocused) return@LaunchedEffect
+    LaunchedEffect(state, scrollState, density) {
+        state.scrollAtEdges(scrollState, EdgeScrollPerSecond, with(density) { FastestEdgeScroll.toPx() })
+    }
+
+    LaunchedEffect(state, editorFocused, editable) {
+        if (!editorFocused || !editable) return@LaunchedEffect
         snapshotFlow { Triple(state.value.focus, state.value.selection, state.value.anchor) }.collectLatest { (_, selection, anchor) ->
             caretAlpha.floatValue = 1f
             if (anchor != null || !selection.collapsed) return@collectLatest
@@ -204,104 +243,153 @@ fun SkrivaEditor(
 
     Box(
         modifier
-            .editorInput(state)
-            .onFocusChanged { editorFocused = it.isFocused }
-            .focusRequester(focusRequester)
-            .onKeyEvent { event -> state.onKey(event) }
-            .semantics {
-                setText { text ->
-                    state.edit { it.setSelection(0, it.focusedBlock.content.length).commitText(text.text) }
-                    true
-                }
-                insertTextAtCursor { text ->
-                    state.edit { it.commitText(text.text) }
-                    true
-                }
-                setSelection { start, end, _ ->
-                    state.edit { it.setSelection(start, end) }
-                    true
-                }
+            .then(if (editable) Modifier.editorInput(state) else Modifier)
+            .onFocusChanged {
+                editorFocused = it.isFocused
+                if (!it.isFocused) state.closeEndSlot()
             }
-            .focusable()
-            .onGloballyPositioned { state.editorCoordinates = it }
-            .bringIntoViewRequester(caretRevealer)
-            .textMagnifier({ state.magnifierCenter }, resolvedStyle.loupeBackground, resolvedStyle.loupeBorder)
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    if (state.reorderMode) return@detectTapGestures
-                    state.tapTarget(offset)?.let { target -> focusBlock(target.block, target.offset) }
-                }
-            }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    if (state.reorderMode || down.type != PointerType.Mouse || !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
-                    val anchor = state.positionAt(down.position) ?: return@awaitEachGesture
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        if (!change.positionChanged()) continue
-                        val head = state.positionAt(change.position) ?: continue
-                        change.consume()
-                        state.edit { it.selectRange(anchor, head) }
-                        focusRequester.requestFocus()
+            .then(if (selectable) Modifier.focusRequester(focusRequester).onKeyEvent { event -> state.onKey(event, editable) } else Modifier)
+            .then(
+                if (editable) {
+                    Modifier.semantics {
+                        setText { text ->
+                            state.edit { it.setSelection(0, it.focusedBlock.content.length).commitText(text.text) }
+                            true
+                        }
+                        insertTextAtCursor { text ->
+                            state.edit { it.commitText(text.text) }
+                            true
+                        }
+                        setSelection { start, end, _ ->
+                            state.edit { it.setSelection(start, end) }
+                            true
+                        }
                     }
+                } else {
+                    Modifier
+                },
+            )
+            .then(if (selectable) Modifier.focusable() else Modifier)
+            .onGloballyPositioned { state.editorPositioned(it) }
+            .then(
+                if (selectable) {
+                    Modifier
+                        .textMagnifier({ state.magnifierCenter }, resolvedStyle.loupeBackground, resolvedStyle.loupeBorder)
+                        .selectionGestures(state, look, editable, haptics, focusRequester, focusBlock)
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        LazyColumn(Modifier.fillMaxWidth().onGloballyPositioned { state.listCoordinates = it }, state = scrollState, contentPadding = contentPadding) {
+            itemsIndexed(blocks, key = { _, block -> block.id.value }) { index, block ->
+                val lifted = state.reorder.dragging?.let { it == block.id || state.reorder.units[it]?.ancestors?.firstOrNull() == block.id } == true
+                DisposableEffect(state, block.id) {
+                    onDispose { state.itemCoordinates.remove(block.id) }
+                }
+                Column(Modifier.zIndex(if (lifted) 1f else 0f).onGloballyPositioned { state.itemCoordinates[block.id] = it }) {
+                    BlockEntry(block, index, context, depth = 0, parent = null, ancestors = emptyList(), movable = editable, gap = resolvedStyle.spacing.blocks)
                 }
             }
-            .pointerInput(look) {
-                var pressedWord: Pair<Position, Position>? = null
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        if (state.reorderMode) return@detectDragGesturesAfterLongPress
-                        val pressed = state.positionAt(offset) ?: return@detectDragGesturesAfterLongPress
-                        if (look == SelectionLook.Apple) {
-                            state.edit { it.focusAt(pressed.block, pressed.offset) }
-                            focusRequester.requestFocus()
-                            state.magnifierCenter = state.caretRectInEditor(pressed)?.center ?: Offset.Unspecified
-                            return@detectDragGesturesAfterLongPress
-                        }
-                        val word = state.wordAt(pressed)
-                        pressedWord = Position(pressed.block, word.start) to Position(pressed.block, word.end)
-                        state.edit { it.selectRange(Position(pressed.block, word.start), Position(pressed.block, word.end)) }
-                        focusRequester.requestFocus()
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        state.magnifierCenter = state.caretRectInEditor(pressed)?.center ?: Offset.Unspecified
-                    },
-                    onDrag = { change, _ ->
-                        if (state.reorderMode) return@detectDragGesturesAfterLongPress
-                        val head = state.positionAt(change.position) ?: return@detectDragGesturesAfterLongPress
-                        if (look == SelectionLook.Apple) {
-                            change.consume()
-                            state.edit { it.focusAt(head.block, head.offset) }
-                            state.magnifierCenter = state.caretRectInEditor(head)?.center ?: Offset.Unspecified
-                            return@detectDragGesturesAfterLongPress
-                        }
-                        val (wordStart, wordEnd) = pressedWord ?: return@detectDragGesturesAfterLongPress
-                        change.consume()
-                        state.extendByWords(wordStart, wordEnd, head, haptics)
-                        state.magnifierCenter = state.caretRectInEditor(head)?.center ?: Offset.Unspecified
-                    },
-                    onDragEnd = {
-                        pressedWord = null
-                        state.magnifierCenter = Offset.Unspecified
-                        state.showMenu()
-                    },
-                    onDragCancel = {
-                        pressedWord = null
-                        state.magnifierCenter = Offset.Unspecified
-                    },
-                )
-            },
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Blocks(blocks, context, depth = 0, parent = null, ancestors = emptyList(), movable = true, gap = resolvedStyle.spacing.blocks)
+            if (editable && !state.reorderMode && blocks.endsWithoutText()) item(key = EndSlotKey) { EndSlotLine(state, resolvedStyle) }
         }
-        ReorderIndicator(state, resolvedStyle.handleColor)
-        SelectionHandles(state, resolvedStyle, editorFocused, look)
-        TextMenu(state, editorFocused)
-        if (look == SelectionLook.Android) CaretHandle(state, resolvedStyle, editorFocused)
+        if (selectable) {
+            SelectionHandles(state, resolvedStyle, editorFocused, look)
+            TextMenu(state, scrollState, editorFocused, editable)
+        }
+        if (editable && look == SelectionLook.Android) CaretHandle(state, resolvedStyle, editorFocused)
     }
 }
+
+private fun Modifier.selectionGestures(
+    state: SkrivaEditorState,
+    look: SelectionLook,
+    editable: Boolean,
+    haptics: HapticFeedback,
+    focusRequester: FocusRequester,
+    focusBlock: (BlockId, Int) -> Unit,
+): Modifier = this
+    .pointerInput(state) {
+        detectTapGestures { offset ->
+            if (state.reorderMode) return@detectTapGestures
+            val target = if (state.tapsEndSlot(offset)) state.openEndSlot()?.let { Position(it, 0) } else state.tapTarget(offset)
+            target?.let { focusBlock(it.block, it.offset) }
+        }
+    }
+    .pointerInput(state) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (state.reorderMode || down.type != PointerType.Mouse || !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
+            val anchor = state.positionAt(down.position) ?: return@awaitEachGesture
+            val edge = EdgeDrag(state, DragEdge.toPx()) { point ->
+                state.positionAt(point)?.let { head ->
+                    state.edit { it.selectRange(anchor, head) }
+                    focusRequester.requestFocus()
+                }
+            }
+            try {
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    if (!change.positionChanged()) continue
+                    change.consume()
+                    state.edgeDrag = edge
+                    edge.moveTo(change.position)
+                }
+            } finally {
+                if (state.edgeDrag === edge) state.edgeDrag = null
+            }
+        }
+    }
+    .pointerInput(state, look, editable) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (down.isConsumed) return@awaitEachGesture
+            val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            if (state.reorderMode) return@awaitEachGesture
+            val pressed = state.positionAt(longPress.position) ?: return@awaitEachGesture
+            val pressedWord = if (look == SelectionLook.Apple && editable) {
+                state.edit { it.focusAt(pressed.block, pressed.offset) }
+                null
+            } else {
+                val word = state.wordAt(pressed)
+                val start = Position(pressed.block, word.start)
+                val end = Position(pressed.block, word.end)
+                state.edit { it.selectRange(start, end) }
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                start to end
+            }
+            focusRequester.requestFocus()
+            state.magnifierCenter = state.caretRectInEditor(pressed)?.center ?: Offset.Unspecified
+            val edge = EdgeDrag(state, DragEdge.toPx()) { point ->
+                state.positionAt(point)?.let { head ->
+                    if (pressedWord == null) {
+                        state.edit { it.focusAt(head.block, head.offset) }
+                    } else {
+                        state.extendByWords(pressedWord.first, pressedWord.second, head, haptics)
+                    }
+                    state.magnifierCenter = state.caretRectInEditor(head)?.center ?: Offset.Unspecified
+                }
+            }
+            state.edgeDrag = edge
+            try {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == longPress.id } ?: return@awaitEachGesture
+                    if (!change.pressed) {
+                        change.consume()
+                        break
+                    }
+                    if (!change.positionChanged()) continue
+                    change.consume()
+                    edge.moveTo(change.position)
+                }
+            } finally {
+                if (state.edgeDrag === edge) state.edgeDrag = null
+                state.magnifierCenter = Offset.Unspecified
+            }
+            state.showMenu()
+        }
+    }
 
 @Composable
 private fun Modifier.handleDrag(
@@ -326,10 +414,16 @@ private fun Modifier.handleDrag(
             down.consume()
             currentPress()
             var moved = false
-            drag(down.id) { change ->
-                change.consume()
-                moved = true
-                currentMove(editor.localPositionOf(handle, change.position) + grabOffset)
+            val edge = EdgeDrag(state, DragEdge.toPx()) { tip -> currentMove(tip) }
+            state.edgeDrag = edge
+            try {
+                drag(down.id) { change ->
+                    change.consume()
+                    moved = true
+                    edge.moveTo(editor.localPositionOf(handle, change.position) + grabOffset)
+                }
+            } finally {
+                if (state.edgeDrag === edge) state.edgeDrag = null
             }
             state.magnifierCenter = Offset.Unspecified
             currentRelease(moved)
@@ -370,17 +464,21 @@ private fun CaretHandle(state: SkrivaEditorState, style: SkrivaEditorStyle, edit
         delay(CaretHandleTimeoutMillis)
         state.caretHandleVisible = false
     }
+    val position = Position(value.focus, value.selection.start)
     Box(
         Modifier
-            .offset {
-                val caretCentre = caret.left + CaretWidth.toPx() / 2
-                IntOffset((caretCentre - CaretHandleWidth.toPx() / 2).roundToInt(), caret.bottom.roundToInt())
+            .followCaret(state, position) { now ->
+                val caretCentre = now.left + CaretWidth.toPx() / 2
+                IntOffset((caretCentre - CaretHandleWidth.toPx() / 2).roundToInt(), now.bottom.roundToInt())
             }
             .size(CaretHandleWidth, CaretHandleHeight)
             .testTag(CaretHandleTag)
             .handleDrag(
                 state,
-                onGrab = { Offset(currentCaret.left, currentCaret.center.y) },
+                onGrab = {
+                    val now = state.caretRectInView(position) ?: currentCaret
+                    Offset(now.left, now.center.y)
+                },
                 onMove = { tip ->
                     state.positionAt(tip)?.let { target ->
                         state.moveSelection(haptics) { it.focusAt(target.block, target.offset) }
@@ -389,6 +487,7 @@ private fun CaretHandle(state: SkrivaEditorState, style: SkrivaEditorStyle, edit
                 },
                 onRelease = { moved ->
                     held = false
+                    state.showCaretHandle()
                     if (!moved) {
                         if (state.menuFor === state.value) state.hideMenu() else state.showMenu()
                     }
@@ -426,7 +525,7 @@ private fun SelectionHandle(
     look: SelectionLook,
     tag: String,
 ) {
-    val caret = state.caretRectInEditor(position) ?: return
+    val caret = state.caretRectInEditor(position)
     val density = LocalDensity.current
     val currentCaret by rememberUpdatedState(caret)
     val currentOtherEnd by rememberUpdatedState(otherEnd)
@@ -437,18 +536,18 @@ private fun SelectionHandle(
             .then(
                 when (look) {
                     SelectionLook.Android -> Modifier
-                        .offset {
-                            val left = if (isStart) caret.left - SelectionHandleSize.toPx() else caret.left
-                            IntOffset(left.roundToInt(), caret.bottom.roundToInt())
+                        .followCaret(state, position) { now ->
+                            val left = if (isStart) now.left - SelectionHandleSize.toPx() else now.left
+                            IntOffset(left.roundToInt(), now.bottom.roundToInt())
                         }
                         .size(SelectionHandleSize)
                     SelectionLook.Apple -> Modifier
-                        .offset {
-                            val left = caret.left + CaretWidth.toPx() / 2 - AppleHandleTouchWidth.toPx() / 2
-                            val top = if (isStart) caret.top - AppleKnobDiameter.toPx() else caret.top
+                        .followCaret(state, position) { now ->
+                            val left = now.left + CaretWidth.toPx() / 2 - AppleHandleTouchWidth.toPx() / 2
+                            val top = if (isStart) now.top - AppleKnobDiameter.toPx() else now.top
                             IntOffset(left.roundToInt(), top.roundToInt())
                         }
-                        .size(AppleHandleTouchWidth, with(density) { caret.height.toDp() } + AppleKnobDiameter)
+                        .size(AppleHandleTouchWidth, with(density) { (caret?.height ?: 0f).toDp() } + AppleKnobDiameter)
                 },
             )
             .testTag(tag)
@@ -456,7 +555,8 @@ private fun SelectionHandle(
                 state,
                 onGrab = {
                     fixedEnd.value = currentOtherEnd
-                    Offset(currentCaret.left, currentCaret.center.y)
+                    val now = state.caretRectInView(position) ?: currentCaret ?: Rect.Zero
+                    Offset(now.left, now.center.y)
                 },
                 onMove = { tip ->
                     state.positionAt(tip)?.let { head ->
@@ -487,31 +587,79 @@ private fun SelectionHandle(
 }
 
 @Composable
-private fun TextMenu(state: SkrivaEditorState, editorFocused: Boolean) {
+private fun TextMenu(state: SkrivaEditorState, scroll: LazyListState, editorFocused: Boolean, editable: Boolean) {
     val toolbar = LocalTextToolbar.current
     val value = state.value
     val visible = editorFocused && state.menuFor === value
     val shown = remember { mutableStateOf(false) }
-    LaunchedEffect(visible, value, toolbar) {
-        if (visible) {
-            val rect = state.selectionRectInRoot() ?: return@LaunchedEffect
-            val hasSelection = value.anchor != null || !value.selection.collapsed
-            toolbar.showMenu(
-                rect = rect,
-                onCopyRequested = if (hasSelection) ({ state.copy(); state.hideMenu() }) else null,
-                onPasteRequested = { state.paste(); state.hideMenu() },
-                onCutRequested = if (hasSelection) ({ state.cut() }) else null,
-                onSelectAllRequested = { state.selectAll(); state.showMenu() },
-            )
-            shown.value = true
-        } else if (shown.value) {
-            toolbar.hide()
-            shown.value = false
+    LaunchedEffect(visible, value, toolbar, scroll, editable) {
+        val hide = {
+            if (shown.value) {
+                toolbar.hide()
+                shown.value = false
+            }
         }
+        if (!visible) {
+            hide()
+            return@LaunchedEffect
+        }
+        val hasSelection = value.anchor != null || !value.selection.collapsed
+        snapshotFlow { if (scroll.isScrollInProgress) null else scroll.firstVisibleItemIndex to scroll.firstVisibleItemScrollOffset }
+            .collect { place ->
+                val rect = place?.let { state.selectionRectInRoot() }
+                if (rect == null) {
+                    hide()
+                    return@collect
+                }
+                toolbar.showMenu(
+                    rect = rect,
+                    onCopyRequested = if (hasSelection) ({ state.copy(); state.hideMenu() }) else null,
+                    onPasteRequested = if (editable) ({ state.paste(); state.hideMenu() }) else null,
+                    onCutRequested = if (editable && hasSelection) ({ state.cut() }) else null,
+                    onSelectAllRequested = { state.selectAll(); state.showMenu() },
+                )
+                shown.value = true
+            }
     }
     DisposableEffect(toolbar) {
         onDispose { if (shown.value) toolbar.hide() }
     }
+}
+
+private fun Modifier.followCaret(state: SkrivaEditorState, position: Position, at: Density.(caret: Rect) -> IntOffset): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val density: Density = this
+        layout(placeable.width, placeable.height) {
+            val view = state.listView()
+            val caret = view?.let { shown -> state.caretRectInView(position)?.takeIf { it.within(shown) } }
+            placeable.place(if (caret == null) OutOfSight else density.at(caret))
+        }
+    }
+
+private suspend fun SkrivaEditorState.revealCaret(scroll: LazyListState, margin: Float) {
+    val caret = Position(value.focus, value.selection.end)
+    val index = value.document.blocks.indexOfFirst { it.holds(caret.block) }
+    if (index < 0) return
+    if (scroll.layoutInfo.visibleItemsInfo.none { it.index == index }) scroll.scrollToItem(index)
+    var rect = caretRectInView(caret)
+    var frames = 0
+    while (rect == null && frames < CaretLayoutFrames) {
+        withFrameNanos { }
+        frames++
+        rect = caretRectInView(caret)
+    }
+    if (rect == null) return
+    val info = scroll.layoutInfo
+    val top = info.beforeContentPadding.toFloat()
+    val bottom = (info.viewportSize.height - info.afterContentPadding).toFloat()
+    val room = minOf(margin, ((bottom - top - rect.height) / 2f).coerceAtLeast(0f))
+    val delta = when {
+        rect.top - room < top -> rect.top - room - top
+        rect.bottom + room > bottom -> rect.bottom + room - bottom
+        else -> return
+    }
+    if (if (delta < 0f) scroll.canScrollBackward else scroll.canScrollForward) scroll.scrollBy(delta)
 }
 
 private data class CaretPlace(val block: BlockId, val offset: Int, val leafIndex: Int, val keyboard: Int)
@@ -521,7 +669,7 @@ private fun Document.leafIndexOf(id: BlockId): Int = blocks.flatMap { it.leaves(
 private fun Block.leaves(): List<Block> = if (this is ContainerBlock) children.flatMap { it.leaves() } else listOf(this)
 
 internal class BlockContext(
-    val state: SkrivaEditorState?,
+    val state: SkrivaEditorState,
     val editorFocused: Boolean,
     val style: SkrivaEditorStyle,
     val caretAlpha: State<Float>,
@@ -530,6 +678,8 @@ internal class BlockContext(
     val labels: SkrivaLabels,
     val blockTypes: Map<String, SkrivaBlockType>,
     val checkbox: @Composable (checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) -> Unit,
+    val editable: Boolean,
+    val selectable: Boolean,
 ) {
     val blockColors = SkrivaBlockColors(
         content = style.text.color,
@@ -549,19 +699,31 @@ internal fun Blocks(
     movable: Boolean,
     gap: Dp,
 ) {
-    val state = context.state
     blocks.forEachIndexed { index, block ->
-        key(block.id) {
-            if (index > 0) Spacer(Modifier.height(gap))
-            if (movable && state != null) {
-                val draggable = block !is BulletList && block !is OrderedList && block !is TaskList
-                Movable(state, block.id, parent, index, ancestors, draggable, context.style, context.labels.moveBlock) {
-                    BlockView(block, context, depth, ancestors)
-                }
-            } else {
-                BlockView(block, context, depth, ancestors)
-            }
+        key(block.id) { BlockEntry(block, index, context, depth, parent, ancestors, movable, gap) }
+    }
+}
+
+@Composable
+private fun BlockEntry(
+    block: Block,
+    index: Int,
+    context: BlockContext,
+    depth: Int,
+    parent: BlockId?,
+    ancestors: List<BlockId>,
+    movable: Boolean,
+    gap: Dp,
+) {
+    val state = context.state
+    if (index > 0) Spacer(Modifier.height(gap))
+    if (movable) {
+        val draggable = block !is BulletList && block !is OrderedList && block !is TaskList
+        Movable(state, block.id, parent, index, ancestors, gap, draggable, block is Heading, context.style, context.labels.moveBlock) {
+            BlockView(block, context, depth, ancestors)
         }
+    } else {
+        BlockView(block, context, depth, ancestors)
     }
 }
 
@@ -573,17 +735,18 @@ private fun ListItems(
     ancestors: List<BlockId>,
     marker: @Composable (index: Int, item: Block) -> Unit,
 ) {
-    val itemAncestors = ancestors + list.id
+    val itemAncestors = remember(ancestors, list.id) { ancestors + list.id }
     val state = context.state
     Column {
         list.children.forEachIndexed { index, item ->
             key(item.id) {
                 if (index > 0) Spacer(Modifier.height(context.style.spacing.listItems))
+                val rowAncestors = remember(itemAncestors, item.id) { itemAncestors + item.id }
                 val row = @Composable {
-                    ItemRow((item as ContainerBlock).children, context, depth, itemAncestors + item.id) { marker(index, item) }
+                    ItemRow((item as ContainerBlock).children, context, depth, rowAncestors) { marker(index, item) }
                 }
-                if (state != null) {
-                    Movable(state, item.id, list.id, index, itemAncestors, true, context.style, context.labels.moveBlock) { row() }
+                if (context.editable) {
+                    Movable(state, item.id, list.id, index, itemAncestors, context.style.spacing.listItems, true, true, context.style, context.labels.moveBlock) { row() }
                 } else {
                     row()
                 }
@@ -597,7 +760,7 @@ private fun BlockView(block: Block, context: BlockContext, depth: Int, ancestors
     val style = context.style
     when (block) {
         is Paragraph -> BlockText(block, style.paragraph(block.style).aligned(block.align), context)
-        is Heading -> BlockText(block, style.heading(block.level).aligned(block.align), context, Modifier.padding(top = 8.dp))
+        is Heading -> BlockText(block, style.heading(block.level).aligned(block.align), context, Modifier.padding(top = 8.dp).gripLine())
         is CodeBlock -> Box(
             Modifier.fillMaxWidth()
                 .background(style.codeBackground, RoundedCornerShape(8.dp))
@@ -610,38 +773,55 @@ private fun BlockView(block: Block, context: BlockContext, depth: Int, ancestors
         )
         is CustomBlock -> CustomBlockView(block, context)
         is Blockquote -> Row(Modifier.height(IntrinsicSize.Min)) {
+            val quoteAncestors = remember(ancestors, block.id) { ancestors + block.id }
             Box(Modifier.width(3.dp).fillMaxHeight().background(style.quoteBarColor))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Blocks(block.children, context, depth, parent = block.id, ancestors = ancestors + block.id, movable = true, gap = style.spacing.blocks)
+                Blocks(block.children, context, depth, parent = block.id, ancestors = quoteAncestors, movable = true, gap = style.spacing.blocks)
             }
         }
         is BulletList -> ListItems(block, context, depth, ancestors) { _, _ -> BasicText(bulletFor(depth), style = style.text) }
-        is OrderedList -> ListItems(block, context, depth, ancestors) { index, _ ->
-            BasicText("${ordinal(block.start + index, block.type)}.", style = style.text)
+        is OrderedList -> {
+            val start = block.start
+            val type = block.type
+            ListItems(block, context, depth, ancestors) { index, _ -> BasicText("${ordinal(start + index, type)}.", style = style.text) }
         }
         is TaskList -> ListItems(block, context, depth, ancestors) { _, item -> TaskCheckbox(item as TaskItem, context) }
-        is ListItem -> Column { Blocks(block.children, context, depth, block.id, ancestors + block.id, movable = false, gap = style.spacing.listItems) }
-        is TaskItem -> Column { Blocks(block.children, context, depth, block.id, ancestors + block.id, movable = false, gap = style.spacing.listItems) }
+        is ListItem -> Column { Blocks(block.children, context, depth, block.id, remember(ancestors, block.id) { ancestors + block.id }, movable = false, gap = style.spacing.listItems) }
+        is TaskItem -> Column { Blocks(block.children, context, depth, block.id, remember(ancestors, block.id) { ancestors + block.id }, movable = false, gap = style.spacing.listItems) }
+    }
+}
+
+@Composable
+private fun EndSlotLine(state: SkrivaEditorState, style: SkrivaEditorStyle) {
+    Column(Modifier.fillMaxWidth().onGloballyPositioned { state.endSlotCoordinates = it }) {
+        Spacer(Modifier.height(style.spacing.blocks))
+        BasicText("", style = style.text)
     }
 }
 
 @Composable
 private fun CustomBlockView(block: CustomBlock, context: BlockContext) {
-    val type = context.blockTypes[block.type]
-    if (type == null) {
-        Box(
-            Modifier.fillMaxWidth()
-                .border(1.dp, context.style.dividerColor, RoundedCornerShape(8.dp))
-                .padding(12.dp),
-        ) {
-            BasicText(block.type, style = context.style.text.copy(color = context.style.text.color.copy(alpha = 0.6f)))
+    val state = context.state
+    DisposableEffect(state, block.id) { onDispose { state.coordinates.remove(block.id) } }
+    Column(Modifier.onGloballyPositioned { state.blockPositioned(block.id, it) }) {
+        val type = context.blockTypes[block.type]
+        if (type == null) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .border(1.dp, context.style.dividerColor, RoundedCornerShape(8.dp))
+                    .padding(12.dp),
+            ) {
+                BasicText(block.type, style = context.style.text.copy(color = context.style.text.color.copy(alpha = 0.6f)))
+            }
+        } else {
+            val scope = remember(block, context) { SkrivaBlockScope(block, state.takeIf { context.editable }, context.blockColors, context.style.text) }
+            type.content(scope)
         }
-        return
     }
-    val scope = remember(block, context) { SkrivaBlockScope(block, context.state, context.blockColors, context.style.text) }
-    type.content(scope)
 }
+
+private const val EndSlotKey = "end-slot"
 
 @Composable
 private fun ItemRow(
@@ -652,7 +832,7 @@ private fun ItemRow(
     marker: @Composable () -> Unit,
 ) {
     Row {
-        Box(Modifier.width(28.dp), contentAlignment = Alignment.TopCenter) { marker() }
+        Box(Modifier.width(28.dp).gripLine(), contentAlignment = Alignment.TopCenter) { marker() }
         Column(Modifier.weight(1f)) {
             Blocks(children, context, depth + 1, ancestors.last(), ancestors, movable = false, gap = context.style.spacing.listItems)
         }
@@ -662,8 +842,8 @@ private fun ItemRow(
 @Composable
 private fun TaskCheckbox(item: TaskItem, context: BlockContext) {
     val state = context.state
-    val onCheckedChange: ((Boolean) -> Unit)? = remember(state, item.id) {
-        state?.let { editor -> { _: Boolean -> editor.edit { it.toggleTask(item.id) } } }
+    val onCheckedChange: ((Boolean) -> Unit)? = remember(state, item.id, context.editable) {
+        if (context.editable) { _: Boolean -> state.edit { it.toggleTask(item.id) } } else null
     }
     context.checkbox(item.checked, onCheckedChange)
 }
@@ -676,19 +856,19 @@ private fun BlockText(
     modifier: Modifier = Modifier,
 ) {
     val state = context.state
-    if (state == null) {
-        val text = remember(block.content, context.style) { block.content.annotated(context.style, composition = null, links = true) }
-        BasicText(text, modifier.fillMaxWidth(), style = textStyle)
-        return
+    val marks = remember(state, block.id) { mutableStateOf(state.marksOf(block.id)) }
+    DisposableEffect(state, block.id, marks) {
+        state.watchMarks(block.id, marks)
+        onDispose { state.stopWatchingMarks(block.id, marks) }
     }
-    val composition by remember(state, block.id) {
-        derivedStateOf { state.value.composition.takeIf { state.value.focus == block.id } }
-    }
-    val text = remember(block.content, composition, context.style) { block.content.annotated(context.style, composition) }
+    val composition = marks.value?.composition
+    val text = remember(block.content, composition, context.style, context.editable) { block.content.annotated(context.style, composition, links = !context.editable) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val onTap by rememberUpdatedState(context.onTap)
     val onSelect by rememberUpdatedState(context.onSelect)
     val haptics = LocalHapticFeedback.current
+    val pinnable = LocalPinnableContainer.current
+    val selectable = context.selectable
 
     DisposableEffect(block.id) {
         onDispose {
@@ -706,13 +886,14 @@ private fun BlockText(
         },
         modifier = modifier
             .fillMaxWidth()
-            .onGloballyPositioned { state.coordinates[block.id] = it }
+            .graphicsLayer()
+            .onGloballyPositioned { state.blockPositioned(block.id, it) }
             .pointerInput(block.id) {
                 var previousTapUp: Long? = null
                 var taps = 0
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    if (state.reorderMode) return@awaitEachGesture
+                    if (state.reorderMode || !selectable) return@awaitEachGesture
                     val current = layout ?: return@awaitEachGesture
                     val quick = previousTapUp?.let { down.uptimeMillis - it <= viewConfiguration.doubleTapTimeoutMillis } == true
                     taps = if (quick) taps + 1 else 1
@@ -723,18 +904,27 @@ private fun BlockText(
                         val wordStart = Position(block.id, word.start)
                         val wordEnd = Position(block.id, word.end)
                         var lastUp = down.uptimeMillis
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                change.consume()
-                                lastUp = change.uptimeMillis
-                                break
+                        val edge = EdgeDrag(state, DragEdge.toPx()) { point ->
+                            state.positionAt(point)?.let { head -> state.extendByWords(wordStart, wordEnd, head, haptics) }
+                        }
+                        val pin = pinnable?.pin()
+                        state.edgeDrag = edge
+                        try {
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    lastUp = change.uptimeMillis
+                                    break
+                                }
+                                if (change.positionChanged()) {
+                                    change.consume()
+                                    state.positionInEditor(block.id, change.position)?.let(edge::moveTo)
+                                }
                             }
-                            if (change.positionChanged()) {
-                                change.consume()
-                                val head = state.positionInEditor(block.id, change.position)?.let(state::positionAt) ?: continue
-                                state.extendByWords(wordStart, wordEnd, head, haptics)
-                            }
+                        } finally {
+                            if (state.edgeDrag === edge) state.edgeDrag = null
+                            pin?.release()
                         }
                         state.showMenu()
                         previousTapUp = lastUp
@@ -760,10 +950,9 @@ private fun BlockText(
             }
             .drawWithContent {
                 val current = layout
-                if (context.editorFocused && current != null) {
-                    val value = state.value
-                    val showsCaret = value.focus == block.id && value.anchor == null && value.selection.collapsed
-                    drawSelectionAndCaret(current, value, block.id, context.style, if (showsCaret) context.caretAlpha.value else 0f)
+                val selection = if (context.editorFocused) marks.value?.selection else null
+                if (current != null && selection != null) {
+                    drawSelectionAndCaret(current, selection, context.style, if (selection.caret) context.caretAlpha.value else 0f)
                 } else {
                     drawContent()
                 }
@@ -773,19 +962,18 @@ private fun BlockText(
 
 private fun ContentDrawScope.drawSelectionAndCaret(
     layout: TextLayoutResult,
-    value: EditorValue,
-    block: BlockId,
+    selection: DrawnSelection,
     style: SkrivaEditorStyle,
     caretAlpha: Float,
 ) {
     val length = layout.layoutInput.text.length
-    val selected = value.selectionIn(block)
-    if (selected != null && !selected.collapsed) {
+    val selected = selection.region
+    if (!selected.collapsed) {
         drawPath(layout.getPathForRange(selected.min.coerceIn(0, length), selected.max.coerceIn(0, length)), style.selectionColor)
     }
     drawContent()
-    if (caretAlpha > 0f && value.focus == block && value.anchor == null && value.selection.collapsed) {
-        val caret = layout.getCursorRect(value.selection.start.coerceIn(0, length))
+    if (caretAlpha > 0f && selection.caret) {
+        val caret = layout.getCursorRect(selected.start.coerceIn(0, length))
         drawRect(style.caretColor, Offset(caret.left, caret.top), Size(CaretWidth.toPx(), caret.height), alpha = caretAlpha)
     }
 }
@@ -830,9 +1018,10 @@ private fun roman(number: Int): String {
     }
 }
 
-private fun SkrivaEditorState.onKey(event: KeyEvent): Boolean {
+private fun SkrivaEditorState.onKey(event: KeyEvent, editable: Boolean): Boolean {
     if (event.type != KeyEventType.KeyDown || reorderMode) return false
-    if (event.isCtrlPressed || event.isMetaPressed) return shortcut(event)
+    if (event.isCtrlPressed || event.isMetaPressed) return shortcut(event, editable)
+    if (!editable) return false
     if (event.key == Key.Tab) {
         if (value.listKind == null) return false
         edit(if (event.isShiftPressed) EditorValue::outdentListItem else EditorValue::indentListItem)
@@ -843,7 +1032,8 @@ private fun SkrivaEditorState.onKey(event: KeyEvent): Boolean {
     return true
 }
 
-private fun SkrivaEditorState.shortcut(event: KeyEvent): Boolean {
+private fun SkrivaEditorState.shortcut(event: KeyEvent, editable: Boolean): Boolean {
+    if (!editable && event.key != Key.C && event.key != Key.A) return false
     when (event.key) {
         Key.Z -> if (event.isShiftPressed) redo() else undo()
         Key.C -> copy()
@@ -883,8 +1073,13 @@ internal const val SelectionStartHandleTag = "skriva:selection-start"
 internal const val SelectionEndHandleTag = "skriva:selection-end"
 internal const val CaretHandleTag = "skriva:caret-handle"
 
+private val OutOfSight = IntOffset(-100_000, -100_000)
 private val CaretWidth = 2.dp
 private val CaretRevealMargin = 24.dp
+private val DragEdge = 32.dp
+private val FastestEdgeScroll = 1500.dp
+private const val EdgeScrollPerSecond = 8f
+private const val CaretLayoutFrames = 3
 private val CaretHandleWidth = 20.dp
 private val CaretHandleHeight = CaretHandleWidth * (1 + sqrt(2f)) / 2f
 private const val CaretHandleTimeoutMillis = 4000L

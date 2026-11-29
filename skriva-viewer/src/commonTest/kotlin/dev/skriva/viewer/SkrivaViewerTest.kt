@@ -1,40 +1,46 @@
 package dev.skriva.viewer
 
-import androidx.compose.foundation.text.contextmenu.data.TextContextMenuKeys
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMenuToolbarProvider
 import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuDataProvider
 import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuProvider
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.height
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import dev.skriva.core.BlockId
 import dev.skriva.core.Document
 import dev.skriva.core.Heading
@@ -45,11 +51,11 @@ import dev.skriva.core.Paragraph
 import dev.skriva.core.TaskItem
 import dev.skriva.core.TaskList
 import dev.skriva.editor.SkrivaEditorDefaults
-import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
 
 private const val VIEWER = "viewer"
 
@@ -94,13 +100,17 @@ class SkrivaViewerTest {
     }
 
     @Test
-    fun GIVEN_selectable_text_WHEN_long_pressed_THEN_copy_is_offered() = runComposeUiTest {
+    fun GIVEN_selectable_text_WHEN_long_pressed_THEN_copy_and_select_all_are_offered_but_not_paste_or_cut() = runComposeUiTest {
         val menu = RecordingTextToolbar()
         viewing(document, menu = menu)
 
         onNodeWithText("Read me").performTouchInput { longClick(centerLeft + Offset(20f, 0f)) }
 
-        runOnIdle { assertTrue(menu.copy != null || TextContextMenuKeys.CopyKey in contextMenu.keys) }
+        runOnIdle {
+            assertEquals(TextToolbarStatus.Shown, menu.status)
+            assertTrue(menu.copy != null && menu.selectAll != null)
+            assertTrue(menu.paste == null && menu.cut == null)
+        }
     }
 
     @Test
@@ -161,6 +171,30 @@ class SkrivaViewerTest {
     private var viewedSelectable by mutableStateOf(true)
     private var contentSet = false
 
+    @Test
+    fun GIVEN_a_document_far_taller_than_the_viewer_WHEN_it_shows_THEN_it_builds_only_what_is_near_the_screen_and_scrolls_to_the_rest() = runComposeUiTest {
+        setContent { SkrivaViewer(long, TestEditorColors, Modifier.fillMaxSize()) }
+
+        onNodeWithText("Paragraph 1").assertIsDisplayed()
+        onNodeWithText("Paragraph 300").assertDoesNotExist()
+
+        onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Paragraph 300"))
+
+        onNodeWithText("Paragraph 300").assertIsDisplayed()
+    }
+
+    @Test
+    fun GIVEN_content_padding_WHEN_the_viewer_shows_THEN_the_first_block_starts_inside_it() = runComposeUiTest {
+        setContent { SkrivaViewer(long, TestEditorColors, Modifier.fillMaxSize().testTag(VIEWER), contentPadding = PaddingValues(start = 24.dp, top = 40.dp)) }
+
+        val viewer = onNodeWithTag(VIEWER).getBoundsInRoot()
+        val first = onNodeWithText("Paragraph 1").getBoundsInRoot()
+        assertEquals((viewer.left + 24.dp).value, first.left.value, 0.5f)
+        assertEquals((viewer.top + 40.dp).value, first.top.value, 0.5f)
+    }
+
+    private val long = Document((1L..300L).map { Paragraph(BlockId(it), InlineContent("Paragraph $it")) })
+
     private fun ComposeUiTest.heightOf(document: Document, selectable: Boolean): Dp {
         viewed = document
         viewedSelectable = selectable
@@ -201,6 +235,9 @@ class SkrivaViewerTest {
 
     private class RecordingTextToolbar : TextToolbar {
         var copy: (() -> Unit)? = null
+        var paste: (() -> Unit)? = null
+        var cut: (() -> Unit)? = null
+        var selectAll: (() -> Unit)? = null
         override var status: TextToolbarStatus = TextToolbarStatus.Hidden
             private set
 
@@ -212,6 +249,9 @@ class SkrivaViewerTest {
             onSelectAllRequested: (() -> Unit)?,
         ) {
             copy = onCopyRequested
+            paste = onPasteRequested
+            cut = onCutRequested
+            selectAll = onSelectAllRequested
             status = TextToolbarStatus.Shown
         }
 

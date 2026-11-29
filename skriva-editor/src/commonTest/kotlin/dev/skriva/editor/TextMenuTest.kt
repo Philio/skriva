@@ -1,6 +1,9 @@
 package dev.skriva.editor
 
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -22,14 +25,21 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextLayoutResult
+import dev.skriva.core.BlockId
+import dev.skriva.core.Position
+import dev.skriva.core.selectRange
 import dev.skriva.core.setSelection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalTestApi::class)
 class TextMenuTest {
@@ -118,11 +128,77 @@ class TextMenuTest {
         waitUntil(timeoutMillis = 3_000) { state.value.texts == listOf("Hello worldworld") }
     }
 
+    @Test
+    fun GIVEN_a_document_taller_than_the_editor_WHEN_select_all_is_chosen_THEN_the_menu_shows() = runComposeUiTest {
+        val menu = RecordingTextToolbar()
+        val state = SkrivaEditorState(valueOf(*Array(200) { paragraph(it + 1L, "Paragraph ${it + 1}") }))
+        setContent {
+            CompositionLocalProvider(LocalTextToolbar provides menu, LocalClipboard provides InMemoryClipboard()) {
+                SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR))
+            }
+        }
+        onNodeWithTag(EDITOR).requestFocus()
+
+        runOnIdle {
+            state.selectAll()
+            state.showMenu()
+        }
+
+        runOnIdle { assertEquals(TextToolbarStatus.Shown, menu.status) }
+    }
+
+    @Test
+    fun GIVEN_the_menu_for_a_selected_word_WHEN_the_editor_is_scrolling_THEN_the_menu_hides() = runComposeUiTest {
+        val menu = RecordingTextToolbar()
+        val scroll = LazyListState()
+        val scope = menuOverAWord(menu, scroll)
+        val held = CompletableDeferred<Unit>()
+
+        runOnIdle { scope().launch { scroll.scroll { scrollBy(40f); held.await() } } }
+
+        runOnIdle { assertEquals(TextToolbarStatus.Hidden, menu.status) }
+        held.complete(Unit)
+    }
+
+    @Test
+    fun GIVEN_the_menu_for_a_selected_word_WHEN_the_editor_has_scrolled_THEN_the_menu_shows_over_the_word_again() = runComposeUiTest {
+        val menu = RecordingTextToolbar()
+        val scroll = LazyListState()
+        val scope = menuOverAWord(menu, scroll)
+        val before = runOnIdle { assertNotNull(menu.rect) }
+
+        runOnIdle { scope().launch { scroll.scrollBy(40f) } }
+
+        runOnIdle {
+            assertEquals(TextToolbarStatus.Shown, menu.status)
+            assertEquals(before.top - 40f, assertNotNull(menu.rect).top, 1f)
+        }
+    }
+
+    private fun ComposeUiTest.menuOverAWord(menu: TextToolbar, scroll: LazyListState): () -> CoroutineScope {
+        var scope: CoroutineScope? = null
+        val state = SkrivaEditorState(valueOf(*Array(200) { paragraph(it + 1L, "Paragraph ${it + 1}") }))
+        setContent {
+            scope = rememberCoroutineScope()
+            CompositionLocalProvider(LocalTextToolbar provides menu, LocalClipboard provides InMemoryClipboard()) {
+                SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR), scrollState = scroll)
+            }
+        }
+        onNodeWithTag(EDITOR).requestFocus()
+        runOnIdle {
+            state.edit { it.selectRange(Position(BlockId(5), 0), Position(BlockId(5), 9)) }
+            state.showMenu()
+        }
+        runOnIdle { assertEquals(TextToolbarStatus.Shown, menu.status) }
+        return { assertNotNull(scope) }
+    }
+
     private class RecordingTextToolbar : TextToolbar {
         var copy: (() -> Unit)? = null
         var paste: (() -> Unit)? = null
         var cut: (() -> Unit)? = null
         var selectAll: (() -> Unit)? = null
+        var rect: Rect? = null
         override var status: TextToolbarStatus = TextToolbarStatus.Hidden
             private set
 
@@ -137,6 +213,7 @@ class TextMenuTest {
             paste = onPasteRequested
             cut = onCutRequested
             selectAll = onSelectAllRequested
+            this.rect = rect
             status = TextToolbarStatus.Shown
         }
 

@@ -27,6 +27,15 @@ class SkrivaImageTest {
     }
 
     @Test
+    fun GIVEN_an_image_carrying_an_event_handler_WHEN_written_as_HTML_THEN_only_image_attributes_are_written() {
+        val image = SkrivaImage("https://example.com/a.png", alt = "A desk")
+
+        val html = SkrivaHtml.write(Document(listOf(CustomBlock(BlockId(1), SkrivaImage.Type, image.attrs + ("onerror" to "alert(1)")))), rules)
+
+        assertEquals("""<img src="https://example.com/a.png" alt="A desk">""", html)
+    }
+
+    @Test
     fun GIVEN_an_img_tag_from_a_web_page_WHEN_read_THEN_it_becomes_an_image() {
         val html = """<p>Look<img class="hero" src="https://example.com/a.png" alt="A desk" title="Desk" width="10" height="5">here</p>"""
 

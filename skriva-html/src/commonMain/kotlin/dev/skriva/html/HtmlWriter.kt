@@ -143,9 +143,12 @@ internal class HtmlWriter(rules: List<HtmlBlockRule>) {
     }
 
     private fun attribute(name: String, value: String) {
+        if (!AttributeName.matches(name)) return
         out.append(' ').append(name).append("=\"").append(escape(value).replace("\"", "&quot;")).append('"')
     }
 }
+
+private val AttributeName = Regex("^[A-Za-z_:][A-Za-z0-9_.:-]*$")
 
 private val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 

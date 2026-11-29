@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.skriva.core.BlockId
 import dev.skriva.core.BulletList
+import dev.skriva.core.Document
 import dev.skriva.core.Mark
 import dev.skriva.core.MarkRange
 import dev.skriva.core.Paragraph
@@ -44,6 +45,16 @@ class SkrivaEditorTest {
         onNodeWithTag(EDITOR).performTextInput("Hello")
 
         onNodeWithText("Hello").assertIsDisplayed()
+    }
+
+    @Test
+    fun GIVEN_a_state_made_from_a_document_WHEN_text_is_typed_THEN_it_goes_at_the_start_of_the_first_paragraph() = runComposeUiTest {
+        val state = SkrivaEditorState(Document(listOf(paragraph(1, "world"), paragraph(2, "again"))))
+        setContent { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) }
+
+        onNodeWithTag(EDITOR).performTextInput("Hello ")
+
+        onNodeWithText("Hello world").assertIsDisplayed()
     }
 
     @Test

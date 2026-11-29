@@ -21,6 +21,20 @@ class HtmlCustomBlockTest {
     }
 
     @Test
+    fun `GIVEN a custom block whose attribute name holds markup WHEN written THEN that attribute is left out`() {
+        val html = SkrivaHtml.write(document(custom("embed", "x onmouseover=alert(1) y" to "v", "videoId" to "a")))
+
+        assertEquals("""<div data-type="embed" data-video-id="a"></div>""", html)
+    }
+
+    @Test
+    fun `GIVEN a rule that writes an attribute name holding markup WHEN written THEN that attribute is left out`() {
+        val html = SkrivaHtml.write(document(custom("image", "src" to "a.png", "x onerror=alert(1) y" to "v")), listOf(imageRule))
+
+        assertEquals("""<img src="a.png">""", html)
+    }
+
+    @Test
     fun `GIVEN the div written for a custom block WHEN read THEN the custom block comes back`() {
         val html = """<div data-type="embed" data-video-id="a&quot;b"></div>"""
 

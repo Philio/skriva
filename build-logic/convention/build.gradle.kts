@@ -13,4 +13,5 @@ dependencies {
     implementation(libs.compose.gradlePlugin)
     implementation(libs.compose.compiler.gradlePlugin)
     implementation(libs.kotlin.serialization.gradlePlugin)
+    implementation(libs.maven.publish.gradlePlugin)
 }

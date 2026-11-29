@@ -1,15 +1,13 @@
 package dev.skriva.editor
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
@@ -29,16 +27,15 @@ class ScrollIntoViewTest {
         val paragraphs = (1L..30L).map { paragraph(it, "Paragraph $it") }
         val state = SkrivaEditorState(valueOf(*paragraphs.toTypedArray()))
         setContent {
-            Column(Modifier.height(200.dp).verticalScroll(rememberScrollState())) {
-                SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR))
-            }
+            SkrivaEditor(state, TestEditorColors, Modifier.height(200.dp).testTag(EDITOR))
         }
         onNodeWithTag(EDITOR).requestFocus()
-        onNodeWithText("Paragraph 30").assertIsNotDisplayed()
+        onNodeWithText("Paragraph 30").assertDoesNotExist()
 
         runOnIdle { state.edit { it.focusAt(BlockId(30), 0) } }
 
-        waitUntil(timeoutMillis = 3_000) { onNodeWithText("Paragraph 30").isDisplayed() }
+        waitUntil(timeoutMillis = 3_000) { onAllNodesWithText("Paragraph 30").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Paragraph 30").assertIsDisplayed()
     }
 
     @Test
@@ -50,9 +47,7 @@ class ScrollIntoViewTest {
             valueOf(CustomBlock(BlockId(1), "tall"), paragraph(2, "Caret here"), CustomBlock(BlockId(3), "tall"), focus = 2),
         )
         setContent {
-            Column(Modifier.height(300.dp).verticalScroll(rememberScrollState())) {
-                SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR), config = SkrivaConfig(extensions = listOf(tall)))
-            }
+            SkrivaEditor(state, TestEditorColors, Modifier.height(300.dp).testTag(EDITOR), config = SkrivaConfig(extensions = listOf(tall)))
         }
         onNodeWithTag(EDITOR).requestFocus()
         waitUntil(timeoutMillis = 3_000) { onNodeWithText("Caret here").isDisplayed() }

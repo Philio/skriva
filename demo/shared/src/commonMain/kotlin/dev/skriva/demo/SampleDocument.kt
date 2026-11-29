@@ -100,7 +100,6 @@ internal fun sampleValue(): EditorValue {
                 height = 799,
             ).attrs,
         ),
-        paragraph(""),
     )
     val document = Document(blocks)
     val last = document.textBlocks().last()

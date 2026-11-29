@@ -2,7 +2,10 @@ import dev.skriva.convention.baseName
 
 plugins {
     alias(libs.plugins.skriva.module.compose)
+    alias(libs.plugins.skriva.publish)
 }
+
+description = "Image blocks for the Skriva editor"
 
 kotlin {
     android {

@@ -45,7 +45,7 @@ internal object ImageHtml : HtmlBlockRule {
     override val type = SkrivaImage.Type
     override val tags = setOf("img")
 
-    override fun write(attrs: Map<String, String>) = HtmlElement("img", attrs)
+    override fun write(attrs: Map<String, String>) = HtmlElement("img", attrs.filterKeys { it in ImageAttributes })
 
     override fun read(element: HtmlElement): Map<String, String>? {
         val attributes = element.attributes
@@ -60,6 +60,8 @@ internal object ImageHtml : HtmlBlockRule {
         ).attrs
     }
 }
+
+private val ImageAttributes = setOf("src", "alt", "title", "width", "height")
 
 private fun String.isWebAddress(): Boolean = startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
 

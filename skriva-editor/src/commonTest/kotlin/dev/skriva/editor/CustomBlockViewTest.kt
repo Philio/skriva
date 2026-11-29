@@ -6,17 +6,20 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.skriva.core.Block
 import dev.skriva.core.BlockId
 import dev.skriva.core.CustomBlock
+import dev.skriva.core.Document
 import dev.skriva.core.commitText
 import dev.skriva.core.customBlocks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class CustomBlockViewTest {
@@ -86,6 +89,40 @@ class CustomBlockViewTest {
         state.rewriteBlocks { block -> if (block is CustomBlock) block.copy(attrs = mapOf("id" to "remote")) else block }
 
         assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun GIVEN_a_custom_block_view_with_two_root_composables_WHEN_the_editor_shows_it_THEN_the_second_sits_below_the_first() = runComposeUiTest {
+        setContent {
+            SkrivaEditor(SkrivaEditorState(valueOf(CustomBlock(BlockId(1), "pair"), paragraph(2, "After"))), TestEditorColors, config = SkrivaConfig(extensions = listOf(pairs)))
+        }
+
+        assertStacked()
+    }
+
+    @OptIn(SkrivaInternalApi::class)
+    @Test
+    fun GIVEN_a_custom_block_view_with_two_root_composables_WHEN_shown_read_only_THEN_the_second_sits_below_the_first() = runComposeUiTest {
+        setContent {
+            SkrivaBlocks(Document(listOf(CustomBlock(BlockId(1), "pair"), paragraph(2, "After"))), TestEditorColors, config = SkrivaConfig(extensions = listOf(pairs)))
+        }
+
+        assertStacked()
+    }
+
+    private val pairs = object : SkrivaExtension {
+        override val blocks = listOf(
+            SkrivaBlockType("pair") {
+                BasicText("Upper")
+                BasicText("Lower")
+            },
+        )
+    }
+
+    private fun ComposeUiTest.assertStacked() {
+        val upper = onNodeWithText("Upper").getBoundsInRoot()
+        val lower = onNodeWithText("Lower").getBoundsInRoot()
+        assertTrue(lower.top >= upper.bottom, "Lower starts at ${lower.top}, inside Upper, which ends at ${upper.bottom}")
     }
 
     private fun embed(id: String) = CustomBlock(BlockId(1), "embed", mapOf("id" to id))

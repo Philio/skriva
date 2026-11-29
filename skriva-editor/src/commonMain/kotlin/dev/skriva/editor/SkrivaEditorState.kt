@@ -1,6 +1,8 @@
 package dev.skriva.editor
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -16,8 +18,14 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.toSize
 import dev.skriva.core.Block
 import dev.skriva.core.BlockId
+import dev.skriva.core.ContainerBlock
+import dev.skriva.core.CustomBlock
+import dev.skriva.core.Document
 import dev.skriva.core.EditorValue
 import dev.skriva.core.History
+import dev.skriva.core.HorizontalRule
+import dev.skriva.core.InlineContent
+import dev.skriva.core.Paragraph
 import dev.skriva.core.copySelection
 import dev.skriva.core.deleteSelection
 import dev.skriva.core.mapBlocks
@@ -25,21 +33,59 @@ import dev.skriva.core.paste
 import dev.skriva.core.selectAll
 import dev.skriva.core.selectionEnds
 import dev.skriva.core.Position
+import dev.skriva.core.TextRegion
 import dev.skriva.core.textBlocks
 import kotlin.math.abs
 import kotlin.time.TimeSource
 
 @Stable
 class SkrivaEditorState(initialValue: EditorValue) {
-    var value: EditorValue by mutableStateOf(initialValue)
-        private set
+    constructor(document: Document) : this(EditorValue(document))
+
+    private var current by mutableStateOf(initialValue)
+
+    var value: EditorValue
+        get() = current
+        private set(next) {
+            current = next
+            refreshMarks(next)
+        }
+
+    private var marked: Map<BlockId, BlockMarks> = initialValue.marks()
+
+    private val markStates = mutableMapOf<BlockId, MutableState<BlockMarks?>>()
+
+    internal fun marksOf(id: BlockId): BlockMarks? = marked[id]
+
+    internal fun selectionDrawnIn(id: BlockId): DrawnSelection? = marked[id]?.selection
+
+    internal fun watchMarks(id: BlockId, marks: MutableState<BlockMarks?>) {
+        markStates[id] = marks
+        marks.value = marked[id]
+    }
+
+    internal fun stopWatchingMarks(id: BlockId, marks: MutableState<BlockMarks?>) {
+        if (markStates[id] === marks) markStates.remove(id)
+    }
+
+    private fun refreshMarks(next: EditorValue) {
+        val before = marked
+        marked = next.marks()
+        for (id in before.keys + marked.keys) markStates[id]?.value = marked[id]
+    }
 
     internal var externalEdits by mutableIntStateOf(0)
         private set
 
     internal val layouts = mutableStateMapOf<BlockId, TextLayoutResult>()
 
-    internal val coordinates = mutableMapOf<BlockId, LayoutCoordinates>()
+    internal val coordinates = mutableStateMapOf<BlockId, LayoutCoordinates>()
+
+    internal val itemCoordinates = mutableStateMapOf<BlockId, LayoutCoordinates>()
+
+    internal var listCoordinates: LayoutCoordinates? by mutableStateOf(null)
+
+    internal var edgeDrag: EdgeDrag? by mutableStateOf(null)
 
     internal var caretHandleVisible by mutableStateOf(false)
 
@@ -70,7 +116,46 @@ class SkrivaEditorState(initialValue: EditorValue) {
 
     internal var clipboard: EditorClipboard? = null
 
-    var reorderMode by mutableStateOf(false)
+    private var reorderModeOn by mutableStateOf(false)
+
+    var reorderMode: Boolean
+        get() = reorderModeOn
+        set(on) {
+            if (on) closeEndSlot()
+            if (on != reorderModeOn) scrollAnchor = topVisibleBlock()
+            reorderModeOn = on
+        }
+
+    private var scrollAnchor: ScrollAnchor? = null
+
+    private fun topVisibleBlock(): ScrollAnchor? {
+        val editor = editorCoordinates?.takeIf { it.isAttached } ?: return null
+        val visibleTop = editor.boundsInRoot().top
+        return coordinates.mapNotNull { (id, block) ->
+            if (!block.isAttached) return@mapNotNull null
+            val top = block.positionInRoot().y
+            if (top + block.size.height <= visibleTop) null else ScrollAnchor(id, top)
+        }.minByOrNull { it.top }
+    }
+
+    internal var scroll: LazyListState? = null
+
+    internal fun editorPositioned(editor: LayoutCoordinates) {
+        editorCoordinates = editor
+    }
+
+    internal fun blockPositioned(id: BlockId, block: LayoutCoordinates) {
+        coordinates[id] = block
+        if (scrollAnchor?.block == id) keepAnchor()
+    }
+
+    internal fun keepAnchor() {
+        val anchor = scrollAnchor ?: return
+        scrollAnchor = null
+        val block = coordinates[anchor.block]?.takeIf { it.isAttached } ?: return
+        val shift = block.positionInRoot().y - anchor.top
+        if (shift != 0f) scroll?.dispatchRawDelta(shift)
+    }
 
     internal val reorder = ReorderState()
 
@@ -87,16 +172,60 @@ class SkrivaEditorState(initialValue: EditorValue) {
 
     internal fun selectionRectInRoot(): Rect? {
         val editor = editorCoordinates?.takeIf { it.isAttached } ?: return null
+        val view = listView() ?: return null
         val (start, end) = value.selectionEnds()
-        val first = caretRectInEditor(start) ?: return null
-        val last = caretRectInEditor(end) ?: return null
-        val union = Rect(
-            minOf(first.left, last.left),
-            minOf(first.top, last.top),
-            maxOf(first.right, last.right),
-            maxOf(first.bottom, last.bottom),
-        )
-        return union.translate(editor.positionInRoot())
+        val first = caretRectInView(start)?.takeIf { it.within(view) }
+        val last = caretRectInView(end)?.takeIf { it.within(view) }
+        val rect = when {
+            first != null && last != null -> Rect(
+                minOf(first.left, last.left),
+                minOf(first.top, last.top),
+                maxOf(first.right, last.right),
+                maxOf(first.bottom, last.bottom),
+            )
+            last != null -> Rect(view.left, view.top, view.right, last.bottom)
+            first != null -> Rect(view.left, first.top, view.right, view.bottom)
+            spansView(start, end) -> view
+            else -> return null
+        }
+        return rect.translate(editor.positionInRoot())
+    }
+
+    private fun spansView(start: Position, end: Position): Boolean {
+        val visible = scroll?.layoutInfo?.visibleItemsInfo?.map { it.index } ?: return false
+        if (visible.isEmpty()) return false
+        val blocks = value.document.blocks
+        return blocks.indexOfFirst { it.holds(start.block) } <= visible.last() && blocks.indexOfFirst { it.holds(end.block) } >= visible.first()
+    }
+
+    internal fun listView(): Rect? {
+        val list = scroll ?: return null
+        val editor = editorCoordinates?.takeIf { it.isAttached } ?: return null
+        val box = listCoordinates?.takeIf { it.isAttached } ?: return null
+        val topLeft = editor.localPositionOf(box, Offset.Zero)
+        return Rect(topLeft.x, topLeft.y, topLeft.x + box.size.width, topLeft.y + list.layoutInfo.viewportSize.height)
+    }
+
+    internal fun contentView(): Rect? {
+        val view = listView() ?: return null
+        val info = scroll?.layoutInfo ?: return null
+        return Rect(view.left, view.top + info.beforeContentPadding, view.right, view.bottom - info.afterContentPadding)
+    }
+
+    internal fun caretRectInView(position: Position): Rect? {
+        val list = scroll ?: return null
+        val top = value.document.blocks.firstOrNull { it.holds(position.block) } ?: return null
+        val info = list.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.key == top.id.value } ?: return null
+        val editor = editorCoordinates?.takeIf { it.isAttached } ?: return null
+        val box = listCoordinates?.takeIf { it.isAttached } ?: return null
+        val itemBox = itemCoordinates[top.id]?.takeIf { it.isAttached } ?: return null
+        val block = coordinates[position.block]?.takeIf { it.isAttached } ?: return null
+        val layout = layouts[position.block] ?: return null
+        val listTopLeft = editor.localPositionOf(box, Offset.Zero)
+        val itemTopLeft = Offset(listTopLeft.x + box.localPositionOf(itemBox, Offset.Zero).x, listTopLeft.y + item.offset - info.viewportStartOffset)
+        val caret = layout.getCursorRect(position.offset.coerceIn(0, layout.layoutInput.text.length))
+        return caret.translate(itemTopLeft + itemBox.localPositionOf(block, Offset.Zero))
     }
 
     fun copy() {
@@ -121,23 +250,61 @@ class SkrivaEditorState(initialValue: EditorValue) {
         val rewrite: (EditorValue) -> EditorValue = { it.copy(document = it.document.mapBlocks(transform)) }
         value = rewrite(value)
         history = history.rewrite(rewrite)
+        endSlot = endSlot?.let { EndSlot(it.id, rewrite(it.before)) }
     }
 
     fun undo() {
+        closeEndSlot()
         val (rest, previous) = history.undo(value) ?: return
         restore(rest, previous)
     }
 
     fun redo() {
+        closeEndSlot()
         val (rest, next) = history.redo(value) ?: return
         restore(rest, next)
     }
 
+    private var endSlot: EndSlot? = null
+
+    internal var endSlotCoordinates: LayoutCoordinates? = null
+
+    internal fun tapsEndSlot(inEditor: Offset): Boolean {
+        val editor = editorCoordinates?.takeIf { it.isAttached } ?: return false
+        val slot = endSlotCoordinates?.takeIf { it.isAttached } ?: return false
+        return inEditor.y >= editor.localPositionOf(slot, Offset.Zero).y
+    }
+
+    internal fun openEndSlot(): BlockId? {
+        val blocks = value.document.blocks
+        if (reorderMode || endSlot != null || !blocks.endsWithoutText()) return null
+        val id = BlockId(blocks.maxOf { it.maxId() } + 1)
+        endSlot = EndSlot(id, value)
+        value = EditorValue(Document(blocks + Paragraph(id, InlineContent(""))), id, TextRegion.caret(0))
+        return id
+    }
+
+    internal fun closeEndSlot() {
+        val slot = endSlot ?: return
+        endSlot = null
+        value = slot.before
+        externalEdits++
+    }
+
     private fun apply(transform: (EditorValue) -> EditorValue, typing: Boolean) {
         val before = value
-        value = transform(before)
-        history = history.record(before, value, started.elapsedNow().inWholeMilliseconds, typing)
-        if (value.document !== before.document) caretHandleVisible = false
+        val after = transform(before)
+        val slot = endSlot
+        if (slot != null && after.document == before.document) {
+            val left = after.focus != slot.id && after.anchor?.block != slot.id
+            if (left) endSlot = null
+            value = if (left) after.copy(document = slot.before.document) else after
+            return
+        }
+        endSlot = null
+        value = after
+        history = history.record(slot?.before ?: before, after, started.elapsedNow().inWholeMilliseconds, typing)
+        if (after.document !== before.document) caretHandleVisible = false
     }
 
     private fun restore(rest: History, restored: EditorValue) {
@@ -178,7 +345,7 @@ class SkrivaEditorState(initialValue: EditorValue) {
         val last = value.document.textBlocks().lastOrNull() ?: return null
         val end = Position(last.id, last.content.length)
         val lastBottom = positionInEditor(last.id, Offset.Zero)?.y?.plus(coordinates[last.id]?.size?.height ?: 0)
-        return if (lastBottom == null || inEditor.y > lastBottom) end else positionAt(inEditor) ?: end
+        return if (lastBottom != null && inEditor.y > lastBottom) end else positionAt(inEditor)
     }
 
     internal fun positionInEditor(block: BlockId, local: Offset): Offset? {
@@ -205,3 +372,38 @@ class SkrivaEditorState(initialValue: EditorValue) {
         return layout.getCursorRect(offset).translate(origin)
     }
 }
+
+private class ScrollAnchor(val block: BlockId, val top: Float)
+
+private class EndSlot(val id: BlockId, val before: EditorValue)
+
+internal fun List<Block>.endsWithoutText(): Boolean = lastOrNull().let { it is CustomBlock || it is HorizontalRule }
+
+private fun Block.maxId(): Long = maxOf(id.value, (this as? ContainerBlock)?.children?.maxOfOrNull { it.maxId() } ?: 0L)
+
+internal data class DrawnSelection(val region: TextRegion, val caret: Boolean)
+
+internal data class BlockMarks(val selection: DrawnSelection?, val composition: TextRegion?)
+
+private fun EditorValue.marks(): Map<BlockId, BlockMarks> {
+    val drawn = drawnSelections()
+    val composing = composition?.let { mapOf(focus to it) }.orEmpty()
+    return (drawn.keys + composing.keys).associateWith { BlockMarks(drawn[it], composing[it]) }
+}
+
+private fun EditorValue.drawnSelections(): Map<BlockId, DrawnSelection> {
+    if (anchor == null) return mapOf(focus to DrawnSelection(selection, caret = selection.collapsed))
+    val (from, to) = selectionEnds()
+    val drawn = mutableMapOf<BlockId, DrawnSelection>()
+    for (block in document.textBlocks().dropWhile { it.id != from.block }) {
+        val start = if (block.id == from.block) from.offset else 0
+        val end = if (block.id == to.block) to.offset else block.content.length
+        drawn[block.id] = DrawnSelection(TextRegion(start, end), caret = false)
+        if (block.id == to.block) break
+    }
+    return drawn
+}
+
+internal fun Rect.within(view: Rect): Boolean = bottom > view.top && top < view.bottom
+
+internal fun Block.holds(id: BlockId): Boolean = this.id == id || (this is ContainerBlock && children.any { it.holds(id) })

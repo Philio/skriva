@@ -2,6 +2,7 @@ package dev.skriva.demo
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,15 +53,12 @@ fun DemoApp() {
             val typography = SkrivaMaterial3Defaults.typography()
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 DemoAppBar(state, previewing, toolbarColors, typography, onPreview = { previewing = !previewing })
-                val page = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 48.dp)
+                val page = Modifier.weight(1f).fillMaxWidth()
+                val margins = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 48.dp)
                 if (previewing) {
-                    SkrivaViewer(state.value.document, editorColors, page, config = DemoConfig, typography = typography, checkbox = MaterialCheckbox)
+                    SkrivaViewer(state.value.document, editorColors, page, config = DemoConfig, typography = typography, contentPadding = margins, checkbox = MaterialCheckbox)
                 } else {
-                    SkrivaEditor(state, editorColors, page, config = DemoConfig, typography = typography, checkbox = MaterialCheckbox)
+                    SkrivaEditor(state, editorColors, page, config = DemoConfig, typography = typography, contentPadding = margins, checkbox = MaterialCheckbox)
                     HorizontalDivider()
                     SkrivaToolbar(state, toolbarColors, Modifier.fillMaxWidth(), config = DemoConfig, typography = typography)
                 }

@@ -20,3 +20,8 @@ data class EditorValue(
     val storedMarks: Set<Mark>? = null,
     val anchor: Position? = null,
 )
+
+fun EditorValue(document: Document): EditorValue {
+    val typable = if (document.textBlocks().isEmpty()) Document(document.blocks + Paragraph(document.nextId())) else document
+    return EditorValue(typable, typable.textBlocks().first().id, TextRegion.caret(0))
+}

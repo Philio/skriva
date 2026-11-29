@@ -2,7 +2,10 @@ import dev.skriva.convention.baseName
 
 plugins {
     alias(libs.plugins.skriva.module.compose)
+    alias(libs.plugins.skriva.publish)
 }
+
+description = "Material 3 colours and styling for the Skriva editor and toolbar"
 
 kotlin {
     android {
@@ -20,7 +23,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":skriva-editor"))
-            implementation(libs.compose.material3)
+            api(libs.compose.material3)
         }
         commonTest.dependencies {
             implementation(libs.compose.ui.test)

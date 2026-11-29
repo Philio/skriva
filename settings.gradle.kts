@@ -31,6 +31,7 @@ dependencyResolutionManagement {
 }
 
 includeBuild("build-logic")
+include(":skriva-bom")
 include(":skriva-core")
 include(":skriva-editor")
 include(":skriva-html")

@@ -2,7 +2,10 @@ import dev.skriva.convention.baseName
 
 plugins {
     alias(libs.plugins.skriva.module.compose)
+    alias(libs.plugins.skriva.publish)
 }
+
+description = "Read-only rendering of Skriva documents with selectable text"
 
 kotlin {
     android {

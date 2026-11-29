@@ -29,9 +29,9 @@ configure<KotlinMultiplatformExtension> {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.findLibrary("compose-runtime").get())
-            implementation(libs.findLibrary("compose-foundation").get())
-            implementation(libs.findLibrary("compose-ui").get())
+            api(libs.findLibrary("compose-runtime").get())
+            api(libs.findLibrary("compose-foundation").get())
+            api(libs.findLibrary("compose-ui").get())
         }
         commonTest.dependencies {
             implementation(libs.findLibrary("kotlin-test").get())

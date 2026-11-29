@@ -72,4 +72,28 @@ class SelectionGestureTest {
             assertEquals(BlockId(2), state.value.focus)
         }
     }
+
+    @Test
+    fun GIVEN_a_selection_WHEN_its_end_handle_is_held_still_and_then_dragged_THEN_the_selection_follows_the_handle() = runComposeUiTest {
+        val value = valueOf(paragraph(1, "First line"), paragraph(2, "Second line"), paragraph(3, "Third line"))
+            .selectRange(Position(BlockId(1), 1), Position(BlockId(1), 4))
+        val state = SkrivaEditorState(value)
+        setContent { AndroidLook { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) } }
+        onNodeWithTag(EDITOR).requestFocus()
+        val first = onNodeWithText("First line").fetchSemanticsNode().boundsInRoot
+        val third = onNodeWithText("Third line").fetchSemanticsNode().boundsInRoot
+
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveBy(Offset(0f, (third.center.y - first.center.y) / 2))
+            moveBy(Offset(0f, (third.center.y - first.center.y) / 2))
+            up()
+        }
+
+        runOnIdle {
+            assertEquals(Position(BlockId(1), 1), state.value.anchor)
+            assertEquals(BlockId(3), state.value.focus)
+        }
+    }
 }
