@@ -157,6 +157,8 @@ class ReorderModeTest {
         mainClock.advanceTimeBy(48)
 
         val gliding = onNodeWithText("One").getBoundsInRoot().top
+        mainClock.autoAdvance = true
+        waitForIdle()
         assertTrue(gliding > released + 0.5.dp && gliding < two.top - 0.5.dp, "$gliding should be between $released and ${two.top}")
     }
 
