@@ -16,6 +16,7 @@ import dev.skriva.core.deleteSurroundingText
 import dev.skriva.core.deleteSurroundingTextInCodePoints
 import dev.skriva.core.finishComposingText
 import dev.skriva.core.focusedBlock
+import dev.skriva.core.hasBlockBefore
 import dev.skriva.core.moveCaretLeft
 import dev.skriva.core.moveCaretRight
 import dev.skriva.core.setComposingRegion
@@ -27,7 +28,6 @@ internal class EditorInputConnection(private val state: SkrivaEditorState) : Inp
     private var batchDepth = 0
 
     private val value: EditorValue get() = state.value
-    private val text: String get() = value.focusedBlock.content.text
 
     private fun edit(transform: (EditorValue) -> EditorValue): Boolean {
         state.editFromInput(transform)
@@ -35,40 +35,57 @@ internal class EditorInputConnection(private val state: SkrivaEditorState) : Inp
     }
 
     override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence {
-        val end = value.selection.min.coerceIn(0, text.length)
+        val value = value
+        val text = value.keyboardText
+        val end = value.keyboardSelection.min.coerceIn(0, text.length)
         return text.substring((end - n).coerceAtLeast(0), end)
     }
 
     override fun getTextAfterCursor(n: Int, flags: Int): CharSequence {
-        val start = value.selection.max.coerceIn(0, text.length)
+        val value = value
+        val text = value.keyboardText
+        val start = value.keyboardSelection.max.coerceIn(0, text.length)
         return text.substring(start, (start + n).coerceAtMost(text.length))
     }
 
-    override fun getSelectedText(flags: Int): CharSequence? =
-        value.selection.takeUnless { it.collapsed }?.let { text.substring(it.min, it.max) }
+    override fun getSelectedText(flags: Int): CharSequence? {
+        val value = value
+        return value.keyboardSelection.takeUnless { it.collapsed }?.let { value.keyboardText.substring(it.min, it.max) }
+    }
 
-    override fun getCursorCapsMode(reqModes: Int): Int = TextUtils.getCapsMode(text, value.selection.min, reqModes)
+    override fun getCursorCapsMode(reqModes: Int): Int {
+        val value = value
+        return TextUtils.getCapsMode(value.keyboardText, value.keyboardSelection.min, reqModes)
+    }
 
-    override fun getExtractedText(request: ExtractedTextRequest?, flags: Int): ExtractedText =
-        ExtractedText().also {
-            it.text = text
+    override fun getExtractedText(request: ExtractedTextRequest?, flags: Int): ExtractedText {
+        val value = value
+        return ExtractedText().also {
+            it.text = value.keyboardText
             it.startOffset = 0
             it.partialStartOffset = -1
             it.partialEndOffset = -1
-            it.selectionStart = value.selection.start
-            it.selectionEnd = value.selection.end
+            it.selectionStart = value.keyboardSelection.start
+            it.selectionEnd = value.keyboardSelection.end
         }
+    }
 
-    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int) =
-        edit { it.deleteSurroundingText(beforeLength, afterLength) }
+    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int) = edit {
+        it.deleteAcrossLineBreak(beforeLength, it.selection.min) { before -> deleteSurroundingText(before, afterLength) }
+    }
 
-    override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int) =
-        edit { it.deleteSurroundingTextInCodePoints(beforeLength, afterLength) }
+    override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int) = edit {
+        val inBlock = it.focusedBlock.content.text.codePointCount(0, it.selection.min)
+        it.deleteAcrossLineBreak(beforeLength, inBlock) { before -> deleteSurroundingTextInCodePoints(before, afterLength) }
+    }
+
+    private fun EditorValue.deleteAcrossLineBreak(before: Int, inBlock: Int, delete: EditorValue.(Int) -> EditorValue): EditorValue =
+        if (anchor == null && before > inBlock && hasBlockBefore) delete(inBlock).deleteSurroundingText(1, 0) else delete(before)
 
     override fun setComposingText(text: CharSequence?, newCursorPosition: Int) =
         edit { it.setComposingText(text?.toString().orEmpty(), newCursorPosition) }
 
-    override fun setComposingRegion(start: Int, end: Int) = edit { it.setComposingRegion(start, end) }
+    override fun setComposingRegion(start: Int, end: Int) = edit { it.setComposingRegion(start - it.lineBreakBefore, end - it.lineBreakBefore) }
 
     override fun finishComposingText() = edit { it.finishComposingText() }
 
@@ -80,7 +97,7 @@ internal class EditorInputConnection(private val state: SkrivaEditorState) : Inp
 
     override fun commitCorrection(correctionInfo: CorrectionInfo?) = true
 
-    override fun setSelection(start: Int, end: Int) = edit { it.setSelection(start, end) }
+    override fun setSelection(start: Int, end: Int) = edit { it.setSelection(start - it.lineBreakBefore, end - it.lineBreakBefore) }
 
     override fun performEditorAction(editorAction: Int) = edit { it.commitText("\n") }
 

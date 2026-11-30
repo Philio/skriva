@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +49,8 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun DemoApp() {
-    val state = remember { SkrivaEditorState(sampleValue()) }
-    var previewing by remember { mutableStateOf(false) }
+    val state = rememberSaveable(saver = SkrivaEditorState.Saver) { SkrivaEditorState(sampleValue()) }
+    var previewing by rememberSaveable { mutableStateOf(false) }
     SkrivaTheme {
         val editorColors = SkrivaMaterial3Defaults.editorColors()
         val toolbarColors = SkrivaMaterial3Defaults.toolbarColors()

@@ -5,6 +5,7 @@ package dev.skriva.editor
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSessionScope
 import androidx.compose.ui.text.TextLayoutResult
@@ -30,6 +31,8 @@ import dev.skriva.core.setSelection
 
 internal actual suspend fun PlatformTextInputSessionScope.startEditorInput(state: SkrivaEditorState): Nothing =
     startInputMethod(EditorInputRequest(state))
+
+internal actual val KeyEvent.isTypedEvent: Boolean get() = false
 
 private class EditorInputRequest(private val editor: SkrivaEditorState) : PlatformTextInputMethodRequest {
     override val value: () -> TextFieldValue = {

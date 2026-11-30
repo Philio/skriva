@@ -2,6 +2,8 @@ package dev.skriva.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class DeleteTest {
 
@@ -172,5 +174,35 @@ class DeleteTest {
         val result = value.deleteSurroundingTextInCodePoints(1, 0)
 
         assertEquals("""paragraph "Hello|world"""", result.render())
+    }
+
+    @Test
+    fun `GIVEN a caret in the first paragraph WHEN asked what comes before it THEN nothing does`() {
+        val value = editor {
+            paragraph("|Hello")
+            paragraph("world")
+        }
+
+        assertFalse(value.hasBlockBefore)
+    }
+
+    @Test
+    fun `GIVEN a caret in the second paragraph WHEN asked what comes before it THEN a block does`() {
+        val value = editor {
+            paragraph("Hello")
+            paragraph("|world")
+        }
+
+        assertTrue(value.hasBlockBefore)
+    }
+
+    @Test
+    fun `GIVEN a caption under an image at the top WHEN asked what comes before it THEN the image does`() {
+        val value = editor {
+            custom("image", "src" to "aurora.jpg")
+            paragraph("|Caption")
+        }
+
+        assertTrue(value.hasBlockBefore)
     }
 }

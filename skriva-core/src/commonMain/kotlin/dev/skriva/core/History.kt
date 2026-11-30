@@ -4,6 +4,7 @@ class History private constructor(
     private val undoStack: List<EditorValue>,
     private val redoStack: List<EditorValue>,
     private val typed: Typed?,
+    private val beforeSelectingBack: EditorValue? = null,
 ) {
     constructor() : this(emptyList(), emptyList(), null)
 
@@ -12,11 +13,16 @@ class History private constructor(
     val canRedo: Boolean get() = redoStack.isNotEmpty()
 
     fun record(before: EditorValue, after: EditorValue, at: Long, typing: Boolean): History {
-        if (after.document == before.document) return this
-        val change = if (typing) TypedChange.between(before.document, after.document) else null
-        val continuesTyping = typed != null && change != null && typed.continuedBy(before, change, at)
-        val undo = if (continuesTyping) undoStack else (undoStack + before.settled()).takeLast(Depth)
-        return History(undo, emptyList(), change?.let { Typed(after, it.kind, at) })
+        if (after.document == before.document) {
+            val selectingBack = before.takeIf { typing && it.selectsBackTo(after) }
+            return if (selectingBack == null && beforeSelectingBack == null) this else History(undoStack, redoStack, typed, selectingBack)
+        }
+        val start = beforeSelectingBack?.takeIf { typing && it.deletedBackBy(before, after) } ?: before
+        val change = if (typing) TypedChange.between(start.document, after.document) else null
+        val continuesTyping = typed != null && change != null && typed.continuedBy(start, change, at)
+        val undo = if (continuesTyping) undoStack else (undoStack + start.settled()).takeLast(Depth)
+        val kind = change?.kind ?: typed?.kind?.takeIf { continuesTyping }
+        return History(undo, emptyList(), change?.let { Typed(after, kind, at) })
     }
 
     fun rewrite(transform: (EditorValue) -> EditorValue): History =
@@ -39,14 +45,14 @@ private class Typed(val value: EditorValue, val kind: TypedKind?, val at: Long) 
             before.selection == value.selection &&
             before.focus == value.focus &&
             now - at <= TypingGroupMillis &&
-            !change.reshapes &&
+            (!change.reshapes || change.keepsText && kind == TypedKind.Delete) &&
             !change.startsWord &&
-            (kind == null || kind == change.kind)
+            (kind == null || change.kind == null || kind == change.kind)
 }
 
 private enum class TypedKind { Insert, Delete }
 
-private class TypedChange(val kind: TypedKind?, val reshapes: Boolean, val startsWord: Boolean) {
+private class TypedChange(val kind: TypedKind?, val reshapes: Boolean, val startsWord: Boolean, val keepsText: Boolean = false) {
     companion object {
         fun between(before: Document, after: Document): TypedChange {
             val old = before.textBlocks()
@@ -58,7 +64,8 @@ private class TypedChange(val kind: TypedKind?, val reshapes: Boolean, val start
                     new.size < old.size -> TypedKind.Delete
                     else -> null
                 }
-                return TypedChange(kind, reshapes = true, startsWord = false)
+                val keepsText = old.map { it.content.text } == new.map { it.content.text } && before.leaves().size == after.leaves().size
+                return TypedChange(kind, reshapes = true, startsWord = false, keepsText = keepsText)
             }
             return textChange(old[index].content.text, new[index].content.text)
         }
@@ -82,6 +89,12 @@ private class TypedChange(val kind: TypedKind?, val reshapes: Boolean, val start
 }
 
 private fun EditorValue.settled(): EditorValue = copy(composition = null, storedMarks = null)
+
+private fun EditorValue.selectsBackTo(after: EditorValue): Boolean =
+    selection.collapsed && after.selection.start < selection.end && after == copy(selection = TextRegion(after.selection.start, selection.end))
+
+private fun EditorValue.deletedBackBy(before: EditorValue, after: EditorValue): Boolean =
+    before == copy(selection = before.selection) && after.focus == focus && after.selection == TextRegion.caret(before.selection.start)
 
 private const val TypingGroupMillis = 1000L
 private const val Depth = 100

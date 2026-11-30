@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -281,6 +282,7 @@ class SkrivaEditorState(initialValue: EditorValue) {
         val id = BlockId(blocks.maxOf { it.maxId() } + 1)
         endSlot = EndSlot(id, value)
         value = EditorValue(Document(blocks + Paragraph(id, InlineContent(""))), id, TextRegion.caret(0))
+        externalEdits++
         return id
     }
 
@@ -312,6 +314,15 @@ class SkrivaEditorState(initialValue: EditorValue) {
         value = restored
         externalEdits++
         caretHandleVisible = false
+    }
+
+    companion object {
+        val Saver: Saver<SkrivaEditorState, *> = Saver<SkrivaEditorState, List<Any?>>(
+            save = { listOf((it.endSlot?.before ?: it.value).saved(), it.reorderMode) },
+            restore = { saved ->
+                SkrivaEditorState(restoreValue(saved[0] as List<*>)).apply { reorderMode = saved[1] as Boolean }
+            },
+        )
     }
 
     internal val focusedLayout: TextLayoutResult?

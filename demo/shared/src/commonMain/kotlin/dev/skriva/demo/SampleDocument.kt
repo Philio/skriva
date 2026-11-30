@@ -85,7 +85,7 @@ internal fun sampleValue(): EditorValue {
         Blockquote(id(), listOf(paragraph("A quoted paragraph"))),
         CodeBlock(
             id(),
-            text("val state = remember {\n    SkrivaEditorState(value)\n}\nSkrivaEditor(state, editorColors)\nSkrivaToolbar(state, toolbarColors)"),
+            text("val state = rememberSaveable(\n    saver = SkrivaEditorState.Saver\n) {\n    SkrivaEditorState(value)\n}\nSkrivaEditor(state, editorColors)\nSkrivaToolbar(state, toolbarColors)"),
             language = "kotlin",
         ),
         paragraph("An editor and toolbar sharing one state", style = "caption"),

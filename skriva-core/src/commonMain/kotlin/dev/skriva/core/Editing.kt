@@ -133,3 +133,8 @@ private fun String.charsAfter(index: Int, codePoints: Int): Int {
     }
     return position - index
 }
+
+val EditorValue.hasBlockBefore: Boolean
+    get() = document.blocks.firstOrNull()?.firstLeaf()?.id != focus
+
+private fun Block.firstLeaf(): Block = (this as? ContainerBlock)?.children?.firstOrNull()?.firstLeaf() ?: this

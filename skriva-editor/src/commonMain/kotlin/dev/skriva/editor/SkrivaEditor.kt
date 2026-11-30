@@ -1122,12 +1122,9 @@ private fun textKeyEdit(event: KeyEvent): ((EditorValue) -> EditorValue)? = when
 }
 
 private fun KeyEvent.typedText(): String? {
+    if (!isTypedEvent || isCtrlPressed || isMetaPressed) return null
     val codePoint = utf16CodePoint
-    if (codePoint == 0 || isCtrlPressed || isMetaPressed) return null
-    if (codePoint < 0x10000) {
-        val char = codePoint.toChar()
-        return if (char.isISOControl()) null else char.toString()
-    }
+    if (codePoint < 0x10000) return codePoint.toChar().toString()
     val offset = codePoint - 0x10000
     return charArrayOf((0xD800 + (offset shr 10)).toChar(), (0xDC00 + (offset and 0x3FF)).toChar()).concatToString()
 }

@@ -172,6 +172,23 @@ class HistoryTest {
     }
 
     @Test
+    fun `GIVEN backspaces that select the letter before the caret and then delete it WHEN undone THEN the letters come back together`() {
+        val typist = Typist(editor { paragraph("abc|") })
+        repeat(2) { typist.selectingBackspace() }
+
+        assertEquals("""paragraph "abc|"""", typist.undo().render())
+        assertFalse(typist.canUndo)
+    }
+
+    @Test
+    fun `GIVEN a backspace that selects the letter before the caret and then deletes it WHEN undone THEN the caret comes back after the letter`() {
+        val typist = Typist(editor { paragraph("abc|") })
+        typist.selectingBackspace()
+
+        assertEquals("""paragraph "abc|"""", typist.undo().render())
+    }
+
+    @Test
     fun `GIVEN the caret moved between keystrokes WHEN undone THEN only the text typed at the new spot goes`() {
         val typist = Typist(editor { paragraph("|") })
         typist.keys("ab")
@@ -200,6 +217,48 @@ class HistoryTest {
         assertEquals("""paragraph "Hi |"""", typist.undo().render())
     }
 
+    @Test
+    fun `GIVEN a heading deleted letter by letter WHEN one more delete makes it a paragraph and that is undone THEN the heading comes back with its text`() {
+        val typist = Typist(editor { heading(1, "Title|") })
+        repeat(6) { typist.type { it.deleteSurroundingText(1, 0) } }
+
+        assertEquals("""heading 1 "Title|"""", typist.undo().render())
+    }
+
+    @Test
+    fun `GIVEN a paragraph deleted into the one before WHEN undone THEN the merge comes back first`() {
+        val typist = Typist(editor {
+            paragraph("One")
+            paragraph("Tw|")
+        })
+        repeat(3) { typist.type { it.deleteSurroundingText(1, 0) } }
+
+        assertEquals(
+            """
+            paragraph "One"
+            paragraph "|"
+            """.trimIndent(),
+            typist.undo().render(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a caption deleted and then the image above it WHEN undone THEN the image comes back on its own`() {
+        val typist = Typist(editor {
+            custom("image", "src" to "aurora.jpg")
+            paragraph("Hi|")
+        })
+        repeat(3) { typist.type { it.deleteSurroundingText(1, 0) } }
+
+        assertEquals(
+            """
+            custom image src="aurora.jpg"
+            paragraph "|"
+            """.trimIndent(),
+            typist.undo().render(),
+        )
+    }
+
     private class Typist(var value: EditorValue) {
         private var history = History()
         private var clock = 0L
@@ -212,6 +271,13 @@ class HistoryTest {
         }
 
         fun keys(text: String) = text.forEach { char -> type { it.commitText(char.toString()) } }
+
+        fun selectingBackspace() {
+            type { it.setSelection(it.selection.start - 1, it.selection.start) }
+            type { it.commitText("") }
+        }
+
+        val canUndo: Boolean get() = history.canUndo
 
         fun undo(): EditorValue {
             val (rest, previous) = history.undo(value)!!

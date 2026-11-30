@@ -3,6 +3,7 @@ package dev.skriva.editor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.PlatformTextInputModifierNode
 import androidx.compose.ui.platform.PlatformTextInputSessionScope
@@ -11,6 +12,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 internal expect suspend fun PlatformTextInputSessionScope.startEditorInput(state: SkrivaEditorState): Nothing
+
+internal expect val KeyEvent.isTypedEvent: Boolean
 
 internal fun Modifier.editorInput(state: SkrivaEditorState): Modifier = this then EditorInputElement(state)
 

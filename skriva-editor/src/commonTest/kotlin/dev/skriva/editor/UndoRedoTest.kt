@@ -17,7 +17,10 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.skriva.core.ListKind
+import dev.skriva.core.TextRegion
+import dev.skriva.core.commitText
 import dev.skriva.core.listKind
+import dev.skriva.core.setSelection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,6 +67,21 @@ class UndoRedoTest {
         runOnIdle { assertEquals(listOf("Hello world"), state.value.texts) }
         editor.performKeyInput { withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.Z) } } }
         runOnIdle { assertEquals(listOf("xHello world"), state.value.texts) }
+    }
+
+    @Test
+    fun GIVEN_input_backspaces_that_select_the_letter_before_the_caret_then_delete_it_WHEN_undone_THEN_the_letters_come_back_with_the_caret_after_them() {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "abc"), caret = 3))
+        repeat(2) {
+            state.editFromInput { it.setSelection(it.selection.start - 1, it.selection.start) }
+            state.editFromInput { it.commitText("") }
+        }
+
+        state.undo()
+
+        assertEquals(listOf("abc"), state.value.texts)
+        assertEquals(TextRegion.caret(3), state.value.selection)
+        assertFalse(state.canUndo)
     }
 
     private fun ComposeUiTest.editorWithToolbar(): SkrivaEditorState {

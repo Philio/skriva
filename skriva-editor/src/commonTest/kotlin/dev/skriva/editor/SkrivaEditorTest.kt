@@ -84,17 +84,6 @@ class SkrivaEditorTest {
     }
 
     @Test
-    fun GIVEN_a_paragraph_WHEN_a_character_key_is_pressed_THEN_it_is_inserted_at_the_caret() = runComposeUiTest {
-        val state = SkrivaEditorState(valueOf(paragraph(1, "ab"), caret = 2))
-        setContent { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) }
-        onNodeWithTag(EDITOR).requestFocus()
-
-        onNodeWithTag(EDITOR).performKeyInput { pressKey(Key.C) }
-
-        onNodeWithText("abc").assertIsDisplayed()
-    }
-
-    @Test
     fun GIVEN_two_paragraphs_WHEN_the_second_is_tapped_THEN_it_receives_the_caret() = runComposeUiTest {
         val state = SkrivaEditorState(valueOf(paragraph(1, "First"), paragraph(2, "Second")))
         setContent { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) }
