@@ -34,7 +34,7 @@ internal actual suspend fun PlatformTextInputSessionScope.startEditorInput(state
 
 internal actual val KeyEvent.isTypedEvent: Boolean get() = false
 
-private class EditorInputRequest(private val editor: SkrivaEditorState) : PlatformTextInputMethodRequest {
+internal class EditorInputRequest(private val editor: SkrivaEditorState) : PlatformTextInputMethodRequest {
     override val value: () -> TextFieldValue = {
         val current = editor.value
         TextFieldValue(current.focusedBlock.content.text, current.selection.toTextRange(), current.composition?.toTextRange())
@@ -95,4 +95,4 @@ private class FocusedBlockState(private val editor: SkrivaEditorState) : TextEdi
     override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = text.subSequence(startIndex, endIndex)
 }
 
-private fun TextRegion.toTextRange() = TextRange(start, end)
+private fun TextRegion.toTextRange() = TextRange(min, max)
