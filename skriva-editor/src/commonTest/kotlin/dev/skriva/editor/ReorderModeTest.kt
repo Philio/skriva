@@ -269,7 +269,7 @@ class ReorderModeTest {
         val state = SkrivaEditorState(valueOf(*Array(20) { paragraph(it + 1L, "Paragraph ${it + 1}") }))
         state.reorderMode = true
         val scroll = LazyListState()
-        setContent { SkrivaEditor(state, TestEditorColors, Modifier.height(200.dp), scrollState = scroll) }
+        setContent { SkrivaEditor(state, TestEditorColors, Modifier.height(200.dp), config = TestConfig, scrollState = scroll) }
         runOnIdle { scroll.requestScrollToItem(5) }
         val top = topOf("Paragraph 6")
 
@@ -312,7 +312,7 @@ class ReorderModeTest {
         val state = SkrivaEditorState(valueOf(*Array(12) { paragraph(it + 1L, text(it + 1)) }))
         state.reorderMode = reorder
         val scroll = LazyListState()
-        setContent { SkrivaEditor(state, TestEditorColors, Modifier.height(400.dp), scrollState = scroll) }
+        setContent { SkrivaEditor(state, TestEditorColors, Modifier.height(400.dp), config = TestConfig, scrollState = scroll) }
         runOnIdle { scroll.requestScrollToItem(5, with(density) { 10.dp.roundToPx() }) }
         return state
     }
@@ -369,7 +369,7 @@ class ReorderModeTest {
     private fun ComposeUiTest.editorShowing(value: EditorValue, reorder: Boolean): SkrivaEditorState {
         val state = SkrivaEditorState(value)
         state.reorderMode = reorder
-        setContent { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) }
+        setContent { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR), config = TestConfig) }
         return state
     }
 

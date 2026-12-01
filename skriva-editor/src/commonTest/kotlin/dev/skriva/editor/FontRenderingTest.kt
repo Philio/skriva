@@ -22,8 +22,6 @@ class FontRenderingTest {
         dividerColor = Color.Gray,
         checkboxColor = Color.Blue,
         checkmarkColor = Color.White,
-        loupeContainerColor = Color.White,
-        loupeBorderColor = Color.Gray,
     )
 
     @Test

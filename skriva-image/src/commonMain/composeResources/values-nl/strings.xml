@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Afbeelding toevoegen</string>
+    <string name="image">Afbeelding</string>
+    <string name="remove_image">Afbeelding verwijderen</string>
+    <string name="uploading">Uploaden</string>
+    <string name="upload_failed">Uploaden mislukt</string>
+    <string name="retry">Opnieuw proberen</string>
+    <string name="remove">Verwijderen</string>
+</resources>

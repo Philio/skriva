@@ -75,7 +75,7 @@ class SkrivaTypographyTest {
         val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
         setContent {
             Column {
-                SkrivaToolbar(state, TestToolbarColors, typography = bigHeadings)
+                SkrivaToolbar(state, TestToolbarColors, config = TestConfig, typography = bigHeadings)
                 SkrivaEditor(state, TestEditorColors, typography = bigHeadings)
             }
         }

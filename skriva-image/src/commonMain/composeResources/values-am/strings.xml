@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ምስል አክል</string>
+    <string name="image">ምስል</string>
+    <string name="remove_image">ምስል አስወግድ</string>
+    <string name="uploading">በመስቀል ላይ</string>
+    <string name="upload_failed">መስቀል አልተሳካም</string>
+    <string name="retry">እንደገና ሞክር</string>
+    <string name="remove">አስወግድ</string>
+</resources>

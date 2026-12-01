@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -334,7 +332,7 @@ private fun Grip(state: SkrivaEditorState, id: BlockId, label: String, color: Co
             },
         contentAlignment = Alignment.Center,
     ) {
-        Image(SkrivaIcons.DragHandle, contentDescription = null, modifier = Modifier.size(20.dp), colorFilter = ColorFilter.tint(color))
+        ToolbarIcon(SkrivaIcons.DragHandle, color)
     }
 }
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">이미지 추가</string>
+    <string name="image">이미지</string>
+    <string name="remove_image">이미지 삭제</string>
+    <string name="uploading">업로드 중</string>
+    <string name="upload_failed">업로드 실패</string>
+    <string name="retry">다시 시도</string>
+    <string name="remove">삭제</string>
+</resources>

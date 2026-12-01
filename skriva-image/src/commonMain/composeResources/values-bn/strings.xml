@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ছবি যোগ করুন</string>
+    <string name="image">ছবি</string>
+    <string name="remove_image">ছবি সরান</string>
+    <string name="uploading">আপলোড হচ্ছে</string>
+    <string name="upload_failed">আপলোড করা যায়নি</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+    <string name="remove">সরান</string>
+</resources>

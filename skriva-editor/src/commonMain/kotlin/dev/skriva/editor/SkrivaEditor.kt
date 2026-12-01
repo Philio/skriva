@@ -154,6 +154,7 @@ fun SkrivaEditor(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     checkbox: @Composable (checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) -> Unit = { checked, onCheckedChange -> SkrivaEditorDefaults.Checkbox(checked, onCheckedChange, colors) },
 ) {
+    config.extensions.forEach { extension -> extension.Effects(state) }
     EditorSurface(state, colors, modifier, config, typography, scrollState, contentPadding, checkbox, editable = true, selectable = true)
 }
 
@@ -199,8 +200,9 @@ internal fun EditorSurface(
         }
     }
     val focusBlock: (BlockId, Int) -> Unit = remember(selectInBlock) { { id, offset -> selectInBlock(id, offset, offset) } }
-    val context = remember(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, config.labels, blockTypes, checkbox, editable, selectable) {
-        BlockContext(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, config.labels, blockTypes, checkbox, editable, selectable)
+    val moveBlockLabel = config.labels.moveBlockLabel()
+    val context = remember(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, moveBlockLabel, blockTypes, checkbox, editable, selectable) {
+        BlockContext(state, editorFocused, resolvedStyle, caretAlpha, focusBlock, selectInBlock, moveBlockLabel, blockTypes, checkbox, editable, selectable)
     }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(state.reorderMode) {
@@ -281,7 +283,7 @@ internal fun EditorSurface(
             .then(
                 if (selectable) {
                     Modifier
-                        .textMagnifier({ state.magnifierCenter }, resolvedStyle.loupeBackground, resolvedStyle.loupeBorder)
+                        .textMagnifier { state.magnifierCenter }
                         .selectionGestures(state, look, editable, haptics, focusRequester, focusBlock)
                 } else {
                     Modifier
@@ -729,7 +731,7 @@ internal class BlockContext(
     val caretAlpha: State<Float>,
     val onTap: (BlockId, Int) -> Unit,
     val onSelect: (BlockId, Int, Int) -> Unit,
-    val labels: SkrivaLabels,
+    val moveBlockLabel: String,
     val blockTypes: Map<String, SkrivaBlockType>,
     val checkbox: @Composable (checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) -> Unit,
     val editable: Boolean,
@@ -779,7 +781,7 @@ private fun BlockEntry(
     if (index > 0) Spacer(Modifier.height(gap))
     if (movable) {
         val draggable = block !is BulletList && block !is OrderedList && block !is TaskList
-        Movable(state, block.id, parent, index, ancestors, gap, draggable, block is Heading, context.style, context.labels.moveBlock) {
+        Movable(state, block.id, parent, index, ancestors, gap, draggable, block is Heading, context.style, context.moveBlockLabel) {
             BlockView(block, context, depth, ancestors, around)
         }
     } else {
@@ -806,7 +808,7 @@ private fun ListItems(
                     ItemRow((item as ContainerBlock).children, context, depth, rowAncestors) { marker(index, item) }
                 }
                 if (context.editable) {
-                    Movable(state, item.id, list.id, index, itemAncestors, context.style.spacing.listItems, true, true, context.style, context.labels.moveBlock) { row() }
+                    Movable(state, item.id, list.id, index, itemAncestors, context.style.spacing.listItems, true, true, context.style, context.moveBlockLabel) { row() }
                 } else {
                     row()
                 }

@@ -20,6 +20,7 @@ import dev.skriva.editor.SkrivaActions
 import dev.skriva.editor.SkrivaConfig
 import dev.skriva.editor.SkrivaEditor
 import dev.skriva.editor.SkrivaEditorState
+import dev.skriva.editor.SkrivaLabels
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,7 +31,10 @@ class ImageInsertTest {
     fun GIVEN_the_image_extension_WHEN_the_insert_menu_opens_THEN_image_comes_first() = runComposeUiTest {
         val state = SkrivaEditorState(EditorValue(Document(listOf(Paragraph(BlockId(1), InlineContent("Hello")))), BlockId(1), TextRegion.caret(0)))
         setContent {
-            val config = SkrivaConfig(extensions = listOf(SkrivaImages()))
+            val config = SkrivaConfig(
+                labels = SkrivaLabels(insert = "Insert", link = "Link", divider = "Divider"),
+                extensions = listOf(SkrivaImages(labels = TestImageLabels)),
+            )
             Column {
                 SkrivaActions(state, TestToolbarColors, config = config)
                 SkrivaEditor(state, TestEditorColors, config = config)

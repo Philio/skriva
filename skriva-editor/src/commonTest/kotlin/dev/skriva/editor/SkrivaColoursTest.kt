@@ -45,7 +45,6 @@ class SkrivaColoursTest {
         assertEquals(paper, editorColors.checkmarkColor)
         assertEquals(rule, editorColors.quoteBarColor)
         assertEquals(rule, editorColors.dividerColor)
-        assertEquals(paper, editorColors.loupeContainerColor)
         assertEquals(ink.copy(alpha = 0.06f), editorColors.codeBlockContainerColor)
     }
 
@@ -92,7 +91,7 @@ class SkrivaColoursTest {
         val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
         setContent {
             Column {
-                SkrivaToolbar(state, SkrivaToolbarDefaults.colors(ink, brand, paper, rule, menuContentColor = Color.Red))
+                SkrivaToolbar(state, SkrivaToolbarDefaults.colors(ink, brand, paper, rule, menuContentColor = Color.Red), config = TestConfig)
                 SkrivaEditor(state, editorColors)
             }
         }
@@ -107,7 +106,7 @@ class SkrivaColoursTest {
         val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
         setContent {
             Column {
-                SkrivaActions(state, SkrivaToolbarDefaults.colors(ink, brand, paper, rule, menuContentColor = Color.Red))
+                SkrivaActions(state, SkrivaToolbarDefaults.colors(ink, brand, paper, rule, menuContentColor = Color.Red), config = TestConfig)
                 SkrivaEditor(state, editorColors)
             }
         }

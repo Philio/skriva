@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Lisää kuva</string>
+    <string name="image">Kuva</string>
+    <string name="remove_image">Poista kuva</string>
+    <string name="uploading">Ladataan</string>
+    <string name="upload_failed">Lataus epäonnistui</string>
+    <string name="retry">Yritä uudelleen</string>
+    <string name="remove">Poista</string>
+</resources>

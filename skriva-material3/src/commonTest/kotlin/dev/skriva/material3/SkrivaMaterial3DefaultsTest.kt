@@ -75,7 +75,6 @@ class SkrivaMaterial3DefaultsTest {
             assertEquals(scheme.outlineVariant, colors.quoteBarColor)
             assertEquals(scheme.surfaceContainerHigh, colors.codeBlockContainerColor)
             assertEquals(scheme.surfaceContainerHighest, colors.inlineCodeContainerColor)
-            assertEquals(scheme.surfaceContainer, colors.loupeContainerColor)
             assertEquals(scheme.onPrimary, colors.checkmarkColor)
         }
     }

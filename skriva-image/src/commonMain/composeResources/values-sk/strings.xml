@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Pridať obrázok</string>
+    <string name="image">Obrázok</string>
+    <string name="remove_image">Odstrániť obrázok</string>
+    <string name="uploading">Nahrávanie</string>
+    <string name="upload_failed">Nahranie zlyhalo</string>
+    <string name="retry">Skúsiť znova</string>
+    <string name="remove">Odstrániť</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ပုံ ထည့်ရန်</string>
+    <string name="image">ပုံ</string>
+    <string name="remove_image">ပုံ ဖယ်ရှားရန်</string>
+    <string name="uploading">အပ်လုဒ်လုပ်နေသည်</string>
+    <string name="upload_failed">အပ်လုဒ် မအောင်မြင်ပါ</string>
+    <string name="retry">ထပ်စမ်းကြည့်ရန်</string>
+    <string name="remove">ဖယ်ရှားရန်</string>
+</resources>

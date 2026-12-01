@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Engeza isithombe</string>
+    <string name="image">Isithombe</string>
+    <string name="remove_image">Susa isithombe</string>
+    <string name="uploading">Iyalayisha</string>
+    <string name="upload_failed">Ukulayisha kwehlulekile</string>
+    <string name="retry">Zama futhi</string>
+    <string name="remove">Susa</string>
+</resources>

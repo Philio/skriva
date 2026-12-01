@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Kép hozzáadása</string>
+    <string name="image">Kép</string>
+    <string name="remove_image">Kép eltávolítása</string>
+    <string name="uploading">Feltöltés folyamatban</string>
+    <string name="upload_failed">Sikertelen feltöltés</string>
+    <string name="retry">Újra</string>
+    <string name="remove">Eltávolítás</string>
+</resources>

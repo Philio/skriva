@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">הוספת תמונה</string>
+    <string name="image">תמונה</string>
+    <string name="remove_image">הסרת התמונה</string>
+    <string name="uploading">מתבצעת העלאה</string>
+    <string name="upload_failed">ההעלאה נכשלה</string>
+    <string name="retry">ניסיון חוזר</string>
+    <string name="remove">הסרה</string>
+</resources>

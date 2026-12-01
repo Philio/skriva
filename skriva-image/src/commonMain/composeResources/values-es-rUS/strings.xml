@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Agregar imagen</string>
+    <string name="image">Imagen</string>
+    <string name="remove_image">Quitar imagen</string>
+    <string name="uploading">Subiendo</string>
+    <string name="upload_failed">No se pudo subir</string>
+    <string name="retry">Reintentar</string>
+    <string name="remove">Quitar</string>
+</resources>

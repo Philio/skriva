@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Lisa pilt</string>
+    <string name="image">Pilt</string>
+    <string name="remove_image">Eemalda pilt</string>
+    <string name="uploading">Üleslaadimine</string>
+    <string name="upload_failed">Üleslaadimine ebaõnnestus</string>
+    <string name="retry">Proovi uuesti</string>
+    <string name="remove">Eemalda</string>
+</resources>

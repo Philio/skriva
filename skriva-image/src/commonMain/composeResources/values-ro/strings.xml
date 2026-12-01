@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Adaugă o imagine</string>
+    <string name="image">Imagine</string>
+    <string name="remove_image">Elimină imaginea</string>
+    <string name="uploading">Se încarcă</string>
+    <string name="upload_failed">Încărcarea nu a reușit</string>
+    <string name="retry">Reîncearcă</string>
+    <string name="remove">Elimină</string>
+</resources>

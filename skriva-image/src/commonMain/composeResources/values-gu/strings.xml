@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">છબી ઉમેરો</string>
+    <string name="image">છબી</string>
+    <string name="remove_image">છબી કાઢી નાખો</string>
+    <string name="uploading">અપલોડ થઈ રહ્યું છે</string>
+    <string name="upload_failed">અપલોડ નિષ્ફળ થયું</string>
+    <string name="retry">ફરી પ્રયાસ કરો</string>
+    <string name="remove">કાઢી નાખો</string>
+</resources>

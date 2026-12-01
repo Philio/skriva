@@ -26,6 +26,50 @@ val TestEditorColors = SkrivaEditorDefaults.colors(content = Color(0xFF1B1B21), 
 
 val TestToolbarColors = SkrivaToolbarDefaults.colors(content = Color(0xFF1B1B21), accent = Color(0xFF3D4FD0), container = Color.White, outline = Color(0xFFC6C5D0))
 
+val TestLabels = SkrivaLabels(
+    undo = "Undo",
+    moveBlock = "Drag to move",
+    redo = "Redo",
+    textStyle = "Text style",
+    paragraph = "Text",
+    heading = { level -> "Heading $level" },
+    font = "Font",
+    defaultFont = "Default",
+    bold = "Bold",
+    italic = "Italic",
+    underline = "Underline",
+    strikethrough = "Strikethrough",
+    textColour = "Text colour",
+    highlight = "Highlight",
+    clearColour = "Clear colour",
+    numberedList = "Numbered list",
+    bulletedList = "Bulleted list",
+    checklist = "Checklist",
+    decreaseIndent = "Decrease indent",
+    increaseIndent = "Increase indent",
+    quote = "Quote",
+    alignment = "Alignment",
+    alignLeft = "Left",
+    alignCentre = "Centre",
+    alignRight = "Right",
+    justify = "Justify",
+    codeBlock = "Code block",
+    inlineCode = "Inline code",
+    clearFormatting = "Clear formatting",
+    insert = "Insert",
+    link = "Link",
+    divider = "Divider",
+    moveBlocks = "Move blocks",
+    addLink = "Add link",
+    editLink = "Edit link",
+    linkText = "Text",
+    removeLink = "Remove",
+    apply = "Apply",
+    cancel = "Cancel",
+)
+
+val TestConfig = SkrivaConfig(labels = TestLabels)
+
 @Composable
 fun AndroidLook(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalSelectionLook provides SelectionLook.Android, content = content)

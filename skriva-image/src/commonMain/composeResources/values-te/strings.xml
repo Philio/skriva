@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ఇమేజ్‌ను జోడించండి</string>
+    <string name="image">ఇమేజ్</string>
+    <string name="remove_image">ఇమేజ్‌ను తీసివేయండి</string>
+    <string name="uploading">అప్‌లోడ్ అవుతోంది</string>
+    <string name="upload_failed">అప్‌లోడ్ విఫలమైంది</string>
+    <string name="retry">మళ్లీ ప్రయత్నించండి</string>
+    <string name="remove">తీసివేయండి</string>
+</resources>

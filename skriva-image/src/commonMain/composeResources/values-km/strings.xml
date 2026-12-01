@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">បន្ថែមរូបភាព</string>
+    <string name="image">រូបភាព</string>
+    <string name="remove_image">ដករូបភាពចេញ</string>
+    <string name="uploading">កំពុងបង្ហោះ</string>
+    <string name="upload_failed">ការបង្ហោះមិនបានសម្រេច</string>
+    <string name="retry">ព្យាយាមម្ដងទៀត</string>
+    <string name="remove">ដកចេញ</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">إضافة صورة</string>
+    <string name="image">صورة</string>
+    <string name="remove_image">إزالة الصورة</string>
+    <string name="uploading">جارٍ التحميل</string>
+    <string name="upload_failed">تعذّر التحميل</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="remove">إزالة</string>
+</resources>

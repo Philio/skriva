@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ເພີ່ມຮູບພາບ</string>
+    <string name="image">ຮູບພາບ</string>
+    <string name="remove_image">ລຶບຮູບພາບອອກ</string>
+    <string name="uploading">ກຳລັງອັບໂຫລດ</string>
+    <string name="upload_failed">ອັບໂຫລດບໍ່ສຳເລັດ</string>
+    <string name="retry">ລອງໃໝ່</string>
+    <string name="remove">ລຶບອອກ</string>
+</resources>

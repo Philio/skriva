@@ -88,7 +88,7 @@ class UndoRedoTest {
         val state = SkrivaEditorState(valueOf(paragraph(1, "Hello world")))
         setContent {
             Column {
-                SkrivaToolbar(state, TestToolbarColors)
+                SkrivaToolbar(state, TestToolbarColors, config = TestConfig)
                 SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR))
             }
         }

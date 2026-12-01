@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ਚਿੱਤਰ ਸ਼ਾਮਲ ਕਰੋ</string>
+    <string name="image">ਚਿੱਤਰ</string>
+    <string name="remove_image">ਚਿੱਤਰ ਹਟਾਓ</string>
+    <string name="uploading">ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ ਹੈ</string>
+    <string name="upload_failed">ਅੱਪਲੋਡ ਅਸਫਲ ਰਿਹਾ</string>
+    <string name="retry">ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
+    <string name="remove">ਹਟਾਓ</string>
+</resources>

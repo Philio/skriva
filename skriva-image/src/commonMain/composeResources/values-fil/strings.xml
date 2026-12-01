@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Magdagdag ng larawan</string>
+    <string name="image">Larawan</string>
+    <string name="remove_image">Alisin ang larawan</string>
+    <string name="uploading">Ina-upload</string>
+    <string name="upload_failed">Hindi na-upload</string>
+    <string name="retry">Subukang muli</string>
+    <string name="remove">Alisin</string>
+</resources>

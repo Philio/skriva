@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Ongeza picha</string>
+    <string name="image">Picha</string>
+    <string name="remove_image">Ondoa picha</string>
+    <string name="uploading">Inapakia</string>
+    <string name="upload_failed">Imeshindwa kupakia</string>
+    <string name="retry">Jaribu tena</string>
+    <string name="remove">Ondoa</string>
+</resources>

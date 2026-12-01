@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">इमेज थप्नुहोस्</string>
+    <string name="image">इमेज</string>
+    <string name="remove_image">इमेज हटाउनुहोस्</string>
+    <string name="uploading">अपलोड गरिँदै छ</string>
+    <string name="upload_failed">अपलोड गर्न सकिएन</string>
+    <string name="retry">फेरि प्रयास गर्नुहोस्</string>
+    <string name="remove">हटाउनुहोस्</string>
+</resources>

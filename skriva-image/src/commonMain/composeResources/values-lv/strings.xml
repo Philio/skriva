@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Pievienot attēlu</string>
+    <string name="image">Attēls</string>
+    <string name="remove_image">Noņemt attēlu</string>
+    <string name="uploading">Notiek augšupielāde</string>
+    <string name="upload_failed">Augšupielāde neizdevās</string>
+    <string name="retry">Mēģināt vēlreiz</string>
+    <string name="remove">Noņemt</string>
+</resources>

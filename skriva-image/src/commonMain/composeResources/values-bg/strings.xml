@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Добавяне на изображение</string>
+    <string name="image">Изображение</string>
+    <string name="remove_image">Премахване на изображението</string>
+    <string name="uploading">Качва се</string>
+    <string name="upload_failed">Качването не бе успешно</string>
+    <string name="retry">Нов опит</string>
+    <string name="remove">Премахване</string>
+</resources>

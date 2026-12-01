@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Voeg prent by</string>
+    <string name="image">Prent</string>
+    <string name="remove_image">Verwyder prent</string>
+    <string name="uploading">Laai tans op</string>
+    <string name="upload_failed">Oplaai het misluk</string>
+    <string name="retry">Probeer weer</string>
+    <string name="remove">Verwyder</string>
+</resources>

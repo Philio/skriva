@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ଇମେଜ ଯୋଗ କରନ୍ତୁ</string>
+    <string name="image">ଇମେଜ</string>
+    <string name="remove_image">ଇମେଜ କାଢ଼ି ଦିଅନ୍ତୁ</string>
+    <string name="uploading">ଅପଲୋଡ ହେଉଛି</string>
+    <string name="upload_failed">ଅପଲୋଡ ବିଫଳ ହେଲା</string>
+    <string name="retry">ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ</string>
+    <string name="remove">କାଢ଼ି ଦିଅନ୍ତୁ</string>
+</resources>

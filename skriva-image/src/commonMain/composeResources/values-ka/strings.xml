@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">სურათის დამატება</string>
+    <string name="image">სურათი</string>
+    <string name="remove_image">სურათის ამოშლა</string>
+    <string name="uploading">იტვირთება</string>
+    <string name="upload_failed">ატვირთვა ვერ მოხერხდა</string>
+    <string name="retry">ხელახლა ცდა</string>
+    <string name="remove">ამოშლა</string>
+</resources>

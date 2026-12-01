@@ -60,7 +60,7 @@ class ColourMenuTest {
 
     @Test
     fun GIVEN_a_palette_of_two_colours_WHEN_the_menu_opens_THEN_it_offers_just_those() = runComposeUiTest {
-        toolbarShowing(selectedHello, SkrivaConfig(palette = listOf("#111111", "#222222")))
+        toolbarShowing(selectedHello, SkrivaConfig(palette = listOf("#111111", "#222222"), labels = TestLabels))
 
         onNodeWithContentDescription("Text colour").performScrollTo().performClick()
 
@@ -83,7 +83,7 @@ class ColourMenuTest {
         }
     }
 
-    private fun ComposeUiTest.toolbarShowing(value: EditorValue, config: SkrivaConfig = SkrivaConfig()): SkrivaEditorState {
+    private fun ComposeUiTest.toolbarShowing(value: EditorValue, config: SkrivaConfig = TestConfig): SkrivaEditorState {
         val state = SkrivaEditorState(value)
         setContent {
             Column {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Дадаць выяву</string>
+    <string name="image">Выява</string>
+    <string name="remove_image">Выдаліць выяву</string>
+    <string name="uploading">Запампоўванне</string>
+    <string name="upload_failed">Не ўдалося запампаваць</string>
+    <string name="retry">Паўтарыць</string>
+    <string name="remove">Выдаліць</string>
+</resources>

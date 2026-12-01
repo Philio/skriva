@@ -6,7 +6,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -45,11 +43,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import dev.skriva.editor.SkrivaBlockScope
+import dev.skriva.editor.ToolbarIcon
 
 @Composable
 internal fun SkrivaBlockScope.ImageBlock(images: SkrivaImages) {
     val image = SkrivaImage.from(block) ?: return
-    val labels = images.labels
+    val labels = images.labels.resolve()
     val upload = images.uploadOf(image.src)
     var selected by remember { mutableStateOf(false) }
     var loaded by remember(image.src) { mutableStateOf(false) }
@@ -92,11 +91,11 @@ internal fun SkrivaBlockScope.ImageBlock(images: SkrivaImages) {
             ) {
                 BasicText(labels.uploadFailed, style = textStyle)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Action(labels.retry) { images.retry(editor, image.src) }
+                    images.onRetry?.let { retry -> Action(labels.retry) { retry(image.src) } }
                     Action(labels.remove) { remove() }
                 }
             }
-            null -> Unit
+            is ImageUpload.Uploaded, null -> Unit
         }
         if (selected && editor != null && !reordering) {
             Box(Modifier.matchParentSize().border(2.dp, colors.accent, shape))
@@ -110,7 +109,7 @@ internal fun SkrivaBlockScope.ImageBlock(images: SkrivaImages) {
                     .semantics { contentDescription = labels.removeImage },
                 contentAlignment = Alignment.Center,
             ) {
-                Image(ImageIcons.Close, contentDescription = null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(Color.White))
+                ToolbarIcon(ImageIcons.Close, Color.White, Modifier.size(18.dp))
             }
         }
     }

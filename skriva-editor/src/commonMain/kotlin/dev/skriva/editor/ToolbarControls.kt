@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -30,16 +31,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -48,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.min
 
 interface SkrivaToolbarScope
 
@@ -76,7 +84,7 @@ fun SkrivaToolbarScope.ToolbarButton(
     Box(
         modifier
             .size(ToolbarButtonSize)
-            .clip(ToolbarShape)
+            .clip(CircleShape)
             .background(if (on) style.activeBackground else Color.Transparent)
             .then(action)
             .semantics { contentDescription = label }
@@ -106,7 +114,7 @@ fun SkrivaToolbarScope.ToolbarMenu(
             Modifier
                 .height(ToolbarButtonSize)
                 .defaultMinSize(minWidth = ToolbarButtonSize)
-                .clip(ToolbarShape)
+                .clip(CircleShape)
                 .background(if (open) style.activeBackground else Color.Transparent)
                 .clickable(enabled = enabled, role = Role.DropdownList) { toggle.tap() }
                 .semantics {
@@ -180,7 +188,7 @@ fun ToolbarMenuScope.ToolbarMenuItem(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = MenuItemHeight)
-            .clip(ToolbarShape)
+            .clip(MenuItemShape)
             .background(if (selected) style.activeBackground else Color.Transparent)
             .then(action)
             .alpha(if (enabled) 1f else DisabledAlpha)
@@ -237,7 +245,21 @@ fun SkrivaToolbarScope.ToolbarSeparator(modifier: Modifier = Modifier) {
 
 @Composable
 fun ToolbarIcon(icon: ImageVector, tint: Color, modifier: Modifier = Modifier) {
-    Image(icon, contentDescription = null, modifier = modifier.size(ToolbarIconSize), colorFilter = ColorFilter.tint(tint))
+    val system = rememberSystemIcon(icon)
+    if (system == null) {
+        Image(rememberVectorPainter(icon), contentDescription = null, modifier = modifier.size(ToolbarIconSize), colorFilter = ColorFilter.tint(tint))
+    } else {
+        val fullSize = with(LocalDensity.current) { ToolbarIconSize.toPx() }
+        val scale = remember(fullSize) { ShrinkBelowFullSize(fullSize) }
+        Box(modifier.size(ToolbarIconSize).paint(painter = system, sizeToIntrinsics = false, contentScale = scale, colorFilter = ColorFilter.tint(tint)))
+    }
+}
+
+private class ShrinkBelowFullSize(private val fullSize: Float) : ContentScale {
+    override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor {
+        val scale = min(1f, dstSize.minDimension / fullSize)
+        return ScaleFactor(scale, scale)
+    }
 }
 
 @Composable
@@ -290,9 +312,9 @@ internal class MenuPosition(
     }
 }
 
-private val ToolbarButtonSize = 40.dp
-private val ToolbarIconSize = 20.dp
-private val ToolbarShape = RoundedCornerShape(6.dp)
+internal expect val ToolbarButtonSize: Dp
+private val ToolbarIconSize = 24.dp
+private val MenuItemShape = RoundedCornerShape(6.dp)
 private val MenuShape = RoundedCornerShape(10.dp)
 private val SwatchShape = RoundedCornerShape(4.dp)
 private val SwatchSize = 28.dp

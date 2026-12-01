@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Προσθήκη εικόνας</string>
+    <string name="image">Εικόνα</string>
+    <string name="remove_image">Κατάργηση εικόνας</string>
+    <string name="uploading">Μεταφόρτωση</string>
+    <string name="upload_failed">Η μεταφόρτωση απέτυχε</string>
+    <string name="retry">Επανάληψη</string>
+    <string name="remove">Κατάργηση</string>
+</resources>

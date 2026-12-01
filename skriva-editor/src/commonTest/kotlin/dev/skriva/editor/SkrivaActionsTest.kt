@@ -96,9 +96,9 @@ class SkrivaActionsTest {
     fun GIVEN_an_extension_with_an_insert_WHEN_the_menu_opens_THEN_its_item_comes_first_and_runs() = runComposeUiTest {
         var polls = 0
         val extension = object : SkrivaExtension {
-            override val inserts = listOf(SkrivaInsert("Poll", SkrivaIcons.Checklist) { { polls++ } })
+            override val inserts = listOf(SkrivaInsert({ "Poll" }, SkrivaIcons.Checklist) { { polls++ } })
         }
-        actionsShowing(config = SkrivaConfig(extensions = listOf(extension)))
+        actionsShowing(config = SkrivaConfig(extensions = listOf(extension), labels = TestLabels))
 
         onNodeWithContentDescription("Insert").performClick()
         assertEquals(listOf("Poll", "Link", "Code block", "Quote", "Divider"), menuItems())
@@ -201,7 +201,7 @@ class SkrivaActionsTest {
         val picked = mutableListOf<String>()
         fun extension(name: String) = object : SkrivaExtension {
             override val inserts = listOf(
-                SkrivaInsert(name, SkrivaIcons.Add) {
+                SkrivaInsert({ name }, SkrivaIcons.Add) {
                     val own = remember { name }
                     val action = { picked += own }
                     action
@@ -212,7 +212,7 @@ class SkrivaActionsTest {
         val video = extension("Video")
         var extensions by mutableStateOf(listOf(poll, video))
         val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
-        setContent { SkrivaActions(state, TestToolbarColors, config = SkrivaConfig(extensions = extensions)) }
+        setContent { SkrivaActions(state, TestToolbarColors, config = SkrivaConfig(extensions = extensions, labels = TestLabels)) }
 
         extensions = listOf(video, poll)
         onNodeWithContentDescription("Insert").performClick()
@@ -253,7 +253,7 @@ class SkrivaActionsTest {
 
     private fun ComposeUiTest.actionsShowing(
         value: EditorValue = valueOf(paragraph(1, "Hello world")),
-        config: SkrivaConfig = SkrivaConfig(),
+        config: SkrivaConfig = TestConfig,
     ): SkrivaEditorState {
         val state = SkrivaEditorState(value)
         setContent {

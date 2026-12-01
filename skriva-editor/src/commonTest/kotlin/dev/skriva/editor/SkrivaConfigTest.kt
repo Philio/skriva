@@ -17,7 +17,7 @@ class SkrivaConfigTest {
 
     @Test
     fun GIVEN_heading_levels_1_and_2_WHEN_the_text_style_menu_opens_THEN_it_offers_those_then_text() = runComposeUiTest {
-        toolbarShowing(SkrivaConfig(headingLevels = listOf(1, 2)))
+        toolbarShowing(SkrivaConfig(headingLevels = listOf(1, 2), labels = TestLabels))
 
         onNodeWithContentDescription("Text style").performClick()
 

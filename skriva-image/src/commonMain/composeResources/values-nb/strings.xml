@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Legg til bilde</string>
+    <string name="image">Bilde</string>
+    <string name="remove_image">Fjern bilde</string>
+    <string name="uploading">Laster opp</string>
+    <string name="upload_failed">Opplastingen mislyktes</string>
+    <string name="retry">Prøv igjen</string>
+    <string name="remove">Fjern</string>
+</resources>

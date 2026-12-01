@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Сурет қосу</string>
+    <string name="image">Сурет</string>
+    <string name="remove_image">Суретті өшіру</string>
+    <string name="uploading">Жүктеп салынуда</string>
+    <string name="upload_failed">Жүктеп салынбады</string>
+    <string name="retry">Қайталау</string>
+    <string name="remove">Өшіру</string>
+</resources>

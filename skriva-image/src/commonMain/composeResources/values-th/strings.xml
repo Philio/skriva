@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">เพิ่มรูปภาพ</string>
+    <string name="image">รูปภาพ</string>
+    <string name="remove_image">นำรูปภาพออก</string>
+    <string name="uploading">กำลังอัปโหลด</string>
+    <string name="upload_failed">อัปโหลดไม่สำเร็จ</string>
+    <string name="retry">ลองอีกครั้ง</string>
+    <string name="remove">นำออก</string>
+</resources>

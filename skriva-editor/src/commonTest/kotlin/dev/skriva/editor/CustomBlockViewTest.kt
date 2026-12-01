@@ -94,7 +94,7 @@ class CustomBlockViewTest {
     @Test
     fun GIVEN_a_custom_block_view_with_two_root_composables_WHEN_the_editor_shows_it_THEN_the_second_sits_below_the_first() = runComposeUiTest {
         setContent {
-            SkrivaEditor(SkrivaEditorState(valueOf(CustomBlock(BlockId(1), "pair"), paragraph(2, "After"))), TestEditorColors, config = SkrivaConfig(extensions = listOf(pairs)))
+            SkrivaEditor(SkrivaEditorState(valueOf(CustomBlock(BlockId(1), "pair"), paragraph(2, "After"))), TestEditorColors, config = SkrivaConfig(extensions = listOf(pairs), labels = TestLabels))
         }
 
         assertStacked()
@@ -104,7 +104,7 @@ class CustomBlockViewTest {
     @Test
     fun GIVEN_a_custom_block_view_with_two_root_composables_WHEN_shown_read_only_THEN_the_second_sits_below_the_first() = runComposeUiTest {
         setContent {
-            SkrivaBlocks(Document(listOf(CustomBlock(BlockId(1), "pair"), paragraph(2, "After"))), TestEditorColors, config = SkrivaConfig(extensions = listOf(pairs)))
+            SkrivaBlocks(Document(listOf(CustomBlock(BlockId(1), "pair"), paragraph(2, "After"))), TestEditorColors, config = SkrivaConfig(extensions = listOf(pairs), labels = TestLabels))
         }
 
         assertStacked()
@@ -130,7 +130,7 @@ class CustomBlockViewTest {
     private fun ComposeUiTest.show(vararg blocks: Block): SkrivaEditorState {
         val state = SkrivaEditorState(valueOf(*blocks, focus = blocks.last().id.value))
         setContent {
-            SkrivaEditor(state, TestEditorColors, config = SkrivaConfig(extensions = listOf(embeds)))
+            SkrivaEditor(state, TestEditorColors, config = SkrivaConfig(extensions = listOf(embeds), labels = TestLabels))
         }
         return state
     }

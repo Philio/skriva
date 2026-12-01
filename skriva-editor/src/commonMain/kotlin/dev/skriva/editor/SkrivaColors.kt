@@ -36,8 +36,6 @@ data class SkrivaEditorColors(
     val dividerColor: Color,
     val checkboxColor: Color,
     val checkmarkColor: Color,
-    val loupeContainerColor: Color,
-    val loupeBorderColor: Color,
 )
 
 @Immutable
@@ -68,8 +66,6 @@ object SkrivaEditorDefaults {
         dividerColor: Color = outline,
         checkboxColor: Color = accent,
         checkmarkColor: Color = container,
-        loupeContainerColor: Color = container,
-        loupeBorderColor: Color = outline,
     ): SkrivaEditorColors = SkrivaEditorColors(
         textColor = textColor,
         cursorColor = cursorColor,
@@ -81,8 +77,6 @@ object SkrivaEditorDefaults {
         dividerColor = dividerColor,
         checkboxColor = checkboxColor,
         checkmarkColor = checkmarkColor,
-        loupeContainerColor = loupeContainerColor,
-        loupeBorderColor = loupeBorderColor,
     )
 
     @Composable

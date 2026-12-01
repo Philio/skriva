@@ -26,6 +26,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":skriva-core"))
             api(project(":skriva-html"))
+            implementation(libs.compose.components.resources)
         }
         commonTest.dependencies {
             implementation(libs.compose.ui.test)
@@ -37,4 +38,8 @@ kotlin {
             implementation(libs.androidx.compose.ui.test.manifest)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "dev.skriva.editor.resources"
 }

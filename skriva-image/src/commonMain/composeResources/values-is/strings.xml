@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Bæta við mynd</string>
+    <string name="image">Mynd</string>
+    <string name="remove_image">Fjarlægja mynd</string>
+    <string name="uploading">Hleður upp</string>
+    <string name="upload_failed">Upphleðsla mistókst</string>
+    <string name="retry">Reyna aftur</string>
+    <string name="remove">Fjarlægja</string>
+</resources>

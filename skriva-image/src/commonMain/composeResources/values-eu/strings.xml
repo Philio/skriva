@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Gehitu irudia</string>
+    <string name="image">Irudia</string>
+    <string name="remove_image">Kendu irudia</string>
+    <string name="uploading">Kargatzen</string>
+    <string name="upload_failed">Ezin izan da kargatu</string>
+    <string name="retry">Saiatu berriro</string>
+    <string name="remove">Kendu</string>
+</resources>

@@ -57,12 +57,10 @@ object SkrivaMaterial3Defaults {
         dividerColor: Color = MaterialTheme.colorScheme.outlineVariant,
         checkboxColor: Color = MaterialTheme.colorScheme.primary,
         checkmarkColor: Color = MaterialTheme.colorScheme.onPrimary,
-        loupeContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-        loupeBorderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     ): SkrivaEditorColors = SkrivaEditorDefaults.colors(
         content = textColor,
         accent = cursorColor,
-        container = loupeContainerColor,
+        container = MaterialTheme.colorScheme.surface,
         outline = dividerColor,
         selectionColors = selectionColors,
         linkColor = linkColor,
@@ -71,7 +69,6 @@ object SkrivaMaterial3Defaults {
         inlineCodeContainerColor = inlineCodeContainerColor,
         checkboxColor = checkboxColor,
         checkmarkColor = checkmarkColor,
-        loupeBorderColor = loupeBorderColor,
     )
 
     @Composable

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Resim ekle</string>
+    <string name="image">Resim</string>
+    <string name="remove_image">Resmi kaldır</string>
+    <string name="uploading">Yükleniyor</string>
+    <string name="upload_failed">Yükleme başarısız oldu</string>
+    <string name="retry">Tekrar dene</string>
+    <string name="remove">Kaldır</string>
+</resources>

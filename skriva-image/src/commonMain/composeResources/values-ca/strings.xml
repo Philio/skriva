@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Afegeix una imatge</string>
+    <string name="image">Imatge</string>
+    <string name="remove_image">Elimina la imatge</string>
+    <string name="uploading">S'està penjant</string>
+    <string name="upload_failed">No s'ha pogut penjar</string>
+    <string name="retry">Torna-ho a provar</string>
+    <string name="remove">Elimina</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">画像を追加</string>
+    <string name="image">画像</string>
+    <string name="remove_image">画像を削除</string>
+    <string name="uploading">アップロード中</string>
+    <string name="upload_failed">アップロードに失敗しました</string>
+    <string name="retry">再試行</string>
+    <string name="remove">削除</string>
+</resources>

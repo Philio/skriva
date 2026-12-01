@@ -25,6 +25,7 @@ kotlin {
             api(project(":skriva-editor"))
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            implementation(libs.compose.components.resources)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -43,4 +44,8 @@ kotlin {
             implementation(libs.androidx.compose.ui.test.manifest)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "dev.skriva.image.resources"
 }

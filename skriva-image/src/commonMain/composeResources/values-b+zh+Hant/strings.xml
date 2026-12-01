@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">新增圖片</string>
+    <string name="image">圖片</string>
+    <string name="remove_image">移除圖片</string>
+    <string name="uploading">上傳中</string>
+    <string name="upload_failed">上傳失敗</string>
+    <string name="retry">重試</string>
+    <string name="remove">移除</string>
+</resources>

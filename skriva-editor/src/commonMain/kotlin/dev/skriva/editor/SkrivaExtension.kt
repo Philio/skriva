@@ -14,11 +14,15 @@ import dev.skriva.html.HtmlBlockRule
 interface SkrivaExtension {
     val blocks: List<SkrivaBlockType> get() = emptyList()
     val inserts: List<SkrivaInsert> get() = emptyList()
+
+    @Composable
+    fun Effects(state: SkrivaEditorState) {
+    }
 }
 
 @Immutable
 class SkrivaInsert(
-    val label: String,
+    val label: @Composable () -> String,
     val icon: ImageVector,
     val rememberAction: @Composable (SkrivaEditorState) -> () -> Unit,
 )

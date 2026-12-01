@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -20,25 +20,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import dev.skriva.core.EditorValue
 import dev.skriva.core.ListKind
 import dev.skriva.core.Mark
 import dev.skriva.core.TextAlign
 import dev.skriva.core.TextType
 import dev.skriva.core.activeMarks
+import dev.skriva.core.align
 import dev.skriva.core.backgroundColor
 import dev.skriva.core.clearFormatting
 import dev.skriva.core.color
-import dev.skriva.core.align
 import dev.skriva.core.font
 import dev.skriva.core.indentListItem
 import dev.skriva.core.listKind
 import dev.skriva.core.outdentListItem
+import dev.skriva.core.setAlign
 import dev.skriva.core.setBackgroundColor
 import dev.skriva.core.setColor
-import dev.skriva.core.setAlign
 import dev.skriva.core.setFont
 import dev.skriva.core.setTextType
 import dev.skriva.core.textType
@@ -55,7 +55,7 @@ fun SkrivaToolbar(
     extra: (@Composable SkrivaToolbarScope.() -> Unit)? = null,
 ) {
     val resolved = remember(colors, typography) { toolbarStyle(colors, typography) }
-    val labels = config.labels
+    val labels = config.labels.resolve()
     val marks by remember(state) { derivedStateOf { state.value.activeMarks } }
     val listKind by remember(state) { derivedStateOf { state.value.listKind } }
     CompositionLocalProvider(LocalToolbarStyle provides resolved) {
@@ -109,7 +109,7 @@ fun SkrivaToolbar(
 @Composable
 private fun SkrivaToolbarScope.TextTypeMenu(
     state: SkrivaEditorState,
-    labels: SkrivaLabels,
+    labels: ResolvedSkrivaLabels,
     headingLevels: List<Int>,
     typography: SkrivaTypography,
     textStyles: List<SkrivaTextStyle>,
@@ -136,19 +136,19 @@ private fun SkrivaToolbarScope.TextTypeMenu(
 }
 
 @Composable
-private fun SkrivaToolbarScope.FontMenu(state: SkrivaEditorState, labels: SkrivaLabels, fonts: List<SkrivaFont>) {
+private fun SkrivaToolbarScope.FontMenu(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, fonts: List<SkrivaFont>) {
     val current by remember(state) { derivedStateOf { state.value.font } }
     val inCode by remember(state) { derivedStateOf { state.value.textType == TextType.Code } }
     ToolbarMenu(
         label = labels.font,
         enabled = !inCode,
-        stateDescription = fonts.firstOrNull { it.key == current }?.label ?: current ?: labels.defaultFont,
+        stateDescription = fonts.firstOrNull { it.key == current }?.let(labels::fontName) ?: current ?: labels.defaultFont,
         face = { tint -> ToolbarIcon(SkrivaIcons.Font, tint) },
     ) {
         ToolbarMenuItem(labels.defaultFont, onClick = { state.edit { it.setFont(null) } }, selected = current == null)
         fonts.forEach { font ->
             ToolbarMenuItem(
-                text = font.label,
+                text = labels.fontName(font),
                 onClick = { state.edit { it.setFont(font.key) } },
                 selected = current == font.key,
                 textStyle = TextStyle(fontFamily = font.family),
@@ -175,7 +175,7 @@ private fun SkrivaToolbarScope.ColourMenu(
         showArrow = false,
         face = { tint ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ToolbarIcon(icon, tint, Modifier.size(18.dp))
+                ToolbarIcon(icon, tint)
                 Box(
                     Modifier
                         .padding(top = 1.dp)
@@ -191,7 +191,7 @@ private fun SkrivaToolbarScope.ColourMenu(
 }
 
 @Composable
-private fun SkrivaToolbarScope.AlignMenu(state: SkrivaEditorState, labels: SkrivaLabels) {
+private fun SkrivaToolbarScope.AlignMenu(state: SkrivaEditorState, labels: ResolvedSkrivaLabels) {
     val current by remember(state) { derivedStateOf { state.value.align } }
     val options = alignments(labels)
     ToolbarMenu(
@@ -211,7 +211,7 @@ private fun SkrivaToolbarScope.AlignMenu(state: SkrivaEditorState, labels: Skriv
 
 private data class MarkButton(val mark: Mark, val icon: ImageVector, val label: String)
 
-private fun markButtons(labels: SkrivaLabels) = listOf(
+private fun markButtons(labels: ResolvedSkrivaLabels) = listOf(
     MarkButton(Mark.Bold, SkrivaIcons.Bold, labels.bold),
     MarkButton(Mark.Italic, SkrivaIcons.Italic, labels.italic),
     MarkButton(Mark.Underline, SkrivaIcons.Underline, labels.underline),
@@ -221,7 +221,7 @@ private fun markButtons(labels: SkrivaLabels) = listOf(
 
 private data class ListButton(val kind: ListKind, val icon: ImageVector, val label: String)
 
-private fun listButtons(labels: SkrivaLabels) = listOf(
+private fun listButtons(labels: ResolvedSkrivaLabels) = listOf(
     ListButton(ListKind.Bullet, SkrivaIcons.BulletedList, labels.bulletedList),
     ListButton(ListKind.Ordered, SkrivaIcons.NumberedList, labels.numberedList),
     ListButton(ListKind.Task, SkrivaIcons.Checklist, labels.checklist),
@@ -230,7 +230,7 @@ private fun listButtons(labels: SkrivaLabels) = listOf(
 private data class TextTypeOption(val type: TextType, val label: String, val style: TextStyle, val size: TextUnit)
 
 private fun textTypes(
-    labels: SkrivaLabels,
+    labels: ResolvedSkrivaLabels,
     headingLevels: List<Int>,
     typography: SkrivaTypography,
     textStyles: List<SkrivaTextStyle>,
@@ -249,7 +249,7 @@ private fun textTypes(
 
 private data class AlignOption(val align: TextAlign, val icon: ImageVector, val label: String)
 
-private fun alignments(labels: SkrivaLabels) = listOf(
+private fun alignments(labels: ResolvedSkrivaLabels) = listOf(
     AlignOption(TextAlign.Left, SkrivaIcons.AlignLeft, labels.alignLeft),
     AlignOption(TextAlign.Center, SkrivaIcons.AlignCenter, labels.alignCentre),
     AlignOption(TextAlign.Right, SkrivaIcons.AlignRight, labels.alignRight),

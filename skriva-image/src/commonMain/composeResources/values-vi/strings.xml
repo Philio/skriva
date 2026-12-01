@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Thêm hình ảnh</string>
+    <string name="image">Hình ảnh</string>
+    <string name="remove_image">Xóa hình ảnh</string>
+    <string name="uploading">Đang tải lên</string>
+    <string name="upload_failed">Tải lên không thành công</string>
+    <string name="retry">Thử lại</string>
+    <string name="remove">Xóa</string>
+</resources>

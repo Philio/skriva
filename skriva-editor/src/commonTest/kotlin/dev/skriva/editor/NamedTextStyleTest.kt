@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 class NamedTextStyleTest {
 
     private val config = SkrivaConfig(
+        labels = TestLabels,
         textStyles = listOf(
             SkrivaTextStyle("caption", "Caption", TextStyle(fontSize = 13.sp)),
         ),

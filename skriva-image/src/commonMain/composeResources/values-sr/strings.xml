@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Додај слику</string>
+    <string name="image">Слика</string>
+    <string name="remove_image">Уклони слику</string>
+    <string name="uploading">Отпремање</string>
+    <string name="upload_failed">Отпремање није успело</string>
+    <string name="retry">Покушај поново</string>
+    <string name="remove">Уклони</string>
+</resources>

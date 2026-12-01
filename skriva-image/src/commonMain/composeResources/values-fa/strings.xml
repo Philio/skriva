@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">افزودن تصویر</string>
+    <string name="image">تصویر</string>
+    <string name="remove_image">برداشتن تصویر</string>
+    <string name="uploading">درحال بارگذاری</string>
+    <string name="upload_failed">بارگذاری انجام نشد</string>
+    <string name="retry">امتحان مجدد</string>
+    <string name="remove">برداشتن</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">ಚಿತ್ರ ಸೇರಿಸಿ</string>
+    <string name="image">ಚಿತ್ರ</string>
+    <string name="remove_image">ಚಿತ್ರ ತೆಗೆದುಹಾಕಿ</string>
+    <string name="uploading">ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ</string>
+    <string name="upload_failed">ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ</string>
+    <string name="retry">ಮರುಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="remove">ತೆಗೆದುಹಾಕಿ</string>
+</resources>

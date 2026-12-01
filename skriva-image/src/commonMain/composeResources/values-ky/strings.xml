@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Сүрөт кошуу</string>
+    <string name="image">Сүрөт</string>
+    <string name="remove_image">Сүрөттү алып салуу</string>
+    <string name="uploading">Жүктөлүүдө</string>
+    <string name="upload_failed">Жүктөлгөн жок</string>
+    <string name="retry">Кайталоо</string>
+    <string name="remove">Алып салуу</string>
+</resources>

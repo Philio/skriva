@@ -41,7 +41,7 @@ import dev.skriva.core.setLink
 import dev.skriva.html.SkrivaHtml
 
 @Composable
-internal fun LinkDialog(state: SkrivaEditorState, labels: SkrivaLabels, onDismiss: () -> Unit) {
+internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, onDismiss: () -> Unit) {
     val value = remember { state.value }
     val selected = value.anchor != null || !value.selection.collapsed
     val existing = if (selected) value.link else null

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">تصویر شامل کریں</string>
+    <string name="image">تصویر</string>
+    <string name="remove_image">تصویر ہٹائیں</string>
+    <string name="uploading">اپ لوڈ ہو رہا ہے</string>
+    <string name="upload_failed">اپ لوڈ ناکام ہو گیا</string>
+    <string name="retry">دوبارہ کوشش کریں</string>
+    <string name="remove">ہٹائیں</string>
+</resources>

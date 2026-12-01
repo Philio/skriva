@@ -1,74 +1,54 @@
 package dev.skriva.image
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import dev.skriva.core.Block
 import dev.skriva.core.CustomBlock
 import dev.skriva.editor.SkrivaBlockType
 import dev.skriva.editor.SkrivaEditorState
 import dev.skriva.editor.SkrivaExtension
 import dev.skriva.editor.SkrivaInsert
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 class SkrivaImages(
-    val upload: (suspend (PickedImage) -> String)? = null,
+    val onImagePicked: ((PickedImage) -> Unit)? = null,
+    val uploads: Map<String, ImageUpload> = emptyMap(),
+    val onRetry: ((uri: String) -> Unit)? = null,
     val labels: SkrivaImageLabels = SkrivaImageLabels(),
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
 ) : SkrivaExtension {
-    private val uploads = mutableStateMapOf<String, ImageUpload>()
-    private val pending = mutableMapOf<String, PickedImage>()
-
     override val blocks: List<SkrivaBlockType> = listOf(
         SkrivaBlockType(SkrivaImage.Type, ImageHtml) { ImageBlock(this@SkrivaImages) },
     )
 
     override val inserts: List<SkrivaInsert> = listOf(
-        SkrivaInsert(labels.image, ImageIcons.Image) { state -> rememberAddImage(state, this@SkrivaImages) },
+        SkrivaInsert({ labels.resolve().image }, ImageIcons.Image) { state -> rememberAddImage(state, this@SkrivaImages) },
     )
-
-    val isUploading: Boolean get() = uploads.values.any { it == ImageUpload.Uploading }
-
-    fun uploadOf(src: String): ImageUpload? = uploads[src]
 
     fun add(state: SkrivaEditorState, image: PickedImage) {
         state.insertImage(SkrivaImage(image.uri, width = image.width, height = image.height))
-        if (upload == null) return
-        pending[image.uri] = image
-        start(state, image)
+        onImagePicked?.invoke(image)
     }
 
-    fun retry(state: SkrivaEditorState, src: String) {
-        pending[src]?.let { start(state, it) }
-    }
-
-    private fun start(state: SkrivaEditorState, image: PickedImage) {
-        val upload = upload ?: return
-        uploads[image.uri] = ImageUpload.Uploading
-        scope.launch {
-            val uploaded = try {
-                upload(image)
-            } catch (cancelled: CancellationException) {
-                uploads[image.uri] = ImageUpload.Failed
-                throw cancelled
-            } catch (failure: Exception) {
-                uploads[image.uri] = ImageUpload.Failed
-                return@launch
-            }
-            state.rewriteBlocks { block -> block.withSource(image.uri, uploaded) }
-            uploads.remove(image.uri)
-            pending.remove(image.uri)
+    @Composable
+    override fun Effects(state: SkrivaEditorState) {
+        val uploaded = remember(uploads) { uploads.mapNotNull { (uri, upload) -> (upload as? ImageUpload.Uploaded)?.let { uri to it.url } } }
+        LaunchedEffect(state, uploaded) {
+            uploaded.forEach { (uri, url) -> state.rewriteBlocks { block -> block.withSource(uri, url) } }
         }
     }
+
+    internal fun uploadOf(src: String): ImageUpload? = uploads[src]
 }
 
 private fun Block.withSource(from: String, to: String): Block =
     if (this is CustomBlock && type == SkrivaImage.Type && attrs["src"] == from) copy(attrs = attrs + ("src" to to)) else this
 
-enum class ImageUpload { Uploading, Failed }
+sealed interface ImageUpload {
+    data object Uploading : ImageUpload
+    data object Failed : ImageUpload
+    data class Uploaded(val url: String) : ImageUpload
+}
 
 class PickedImage(
     val uri: String,
@@ -82,11 +62,11 @@ class PickedImage(
 
 @Immutable
 data class SkrivaImageLabels(
-    val addImage: String = "Add image",
-    val image: String = "Image",
-    val removeImage: String = "Remove image",
-    val uploading: String = "Uploading",
-    val uploadFailed: String = "Upload failed",
-    val retry: String = "Retry",
-    val remove: String = "Remove",
+    val addImage: String? = null,
+    val image: String? = null,
+    val removeImage: String? = null,
+    val uploading: String? = null,
+    val uploadFailed: String? = null,
+    val retry: String? = null,
+    val remove: String? = null,
 )

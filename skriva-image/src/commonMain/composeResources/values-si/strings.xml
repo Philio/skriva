@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">රූපය එක් කරන්න</string>
+    <string name="image">රූපය</string>
+    <string name="remove_image">රූපය ඉවත් කරන්න</string>
+    <string name="uploading">උඩුගත කරමින්</string>
+    <string name="upload_failed">උඩුගත කිරීම අසාර්ථක විය</string>
+    <string name="retry">නැවත උත්සාහ කරන්න</string>
+    <string name="remove">ඉවත් කරන්න</string>
+</resources>

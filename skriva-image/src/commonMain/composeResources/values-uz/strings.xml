@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Rasm qo‘shish</string>
+    <string name="image">Rasm</string>
+    <string name="remove_image">Rasmni olib tashlash</string>
+    <string name="uploading">Yuklanmoqda</string>
+    <string name="upload_failed">Yuklanmadi</string>
+    <string name="retry">Qayta urinish</string>
+    <string name="remove">Olib tashlash</string>
+</resources>

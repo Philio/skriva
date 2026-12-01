@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Shto imazh</string>
+    <string name="image">Imazh</string>
+    <string name="remove_image">Hiq imazhin</string>
+    <string name="uploading">Po ngarkohet</string>
+    <string name="upload_failed">Ngarkimi dështoi</string>
+    <string name="retry">Riprovo</string>
+    <string name="remove">Hiq</string>
+</resources>

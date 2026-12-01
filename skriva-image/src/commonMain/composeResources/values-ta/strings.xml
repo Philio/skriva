@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">படத்தைச் சேர்</string>
+    <string name="image">படம்</string>
+    <string name="remove_image">படத்தை அகற்று</string>
+    <string name="uploading">பதிவேற்றுகிறது</string>
+    <string name="upload_failed">பதிவேற்ற முடியவில்லை</string>
+    <string name="retry">மீண்டும் முயலவும்</string>
+    <string name="remove">அகற்று</string>
+</resources>

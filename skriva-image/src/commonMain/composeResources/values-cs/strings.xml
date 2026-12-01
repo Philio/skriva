@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Přidat obrázek</string>
+    <string name="image">Obrázek</string>
+    <string name="remove_image">Odstranit obrázek</string>
+    <string name="uploading">Nahrávání</string>
+    <string name="upload_failed">Nahrání se nezdařilo</string>
+    <string name="retry">Zkusit znovu</string>
+    <string name="remove">Odstranit</string>
+</resources>

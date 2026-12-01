@@ -1,19 +1,25 @@
 package dev.skriva.editor
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isPopup
@@ -40,6 +46,7 @@ import dev.skriva.core.listKind
 import dev.skriva.core.textType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -211,7 +218,41 @@ class SkrivaToolbarTest {
         onNodeWithContentDescription("Gras").assertIsOff()
     }
 
+    @Test
+    fun GIVEN_a_button_that_is_on_WHEN_it_shows_THEN_its_highlight_is_a_circle() = runComposeUiTest {
+        controlShowing { ToolbarButton(icon = SkrivaIcons.Add, label = "Add", onClick = {}, active = true) }
+
+        assertHighlightIsFullyRounded(onNodeWithContentDescription("Add"))
+    }
+
+    @Test
+    fun GIVEN_a_menu_WHEN_it_opens_THEN_its_button_highlight_is_fully_rounded() = runComposeUiTest {
+        controlShowing {
+            ToolbarMenu(label = "Things", face = { tint -> ToolbarIcon(icon = SkrivaIcons.Add, tint = tint) }) {
+                ToolbarMenuItem(text = "Thing", onClick = {})
+            }
+        }
+
+        onNodeWithContentDescription("Things").performClick()
+
+        assertHighlightIsFullyRounded(onNodeWithContentDescription("Things"))
+    }
+
     private val TOOLBAR = "toolbar"
+
+    private fun ComposeUiTest.controlShowing(control: @Composable SkrivaToolbarScope.() -> Unit) {
+        setContent {
+            Box(Modifier.background(Color.White)) {
+                ProvideToolbarStyle(colors = TestToolbarColors, content = control)
+            }
+        }
+    }
+
+    private fun assertHighlightIsFullyRounded(control: SemanticsNodeInteraction) {
+        val pixels = control.captureToImage().toPixelMap()
+        assertEquals(Color.White, pixels[pixels.height / 10, pixels.height / 10], "the corner should be left clear")
+        assertNotEquals(Color.White, pixels[pixels.height / 20, pixels.height / 2], "the side should be highlighted")
+    }
 
     private fun stateIs(description: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description)
 
@@ -222,7 +263,7 @@ class SkrivaToolbarTest {
             .map { it.config[SemanticsProperties.Text].joinToString() }
 
     private fun ComposeUiTest.toolbarShowing(
-        config: SkrivaConfig = SkrivaConfig(),
+        config: SkrivaConfig = TestConfig,
         extra: (@Composable SkrivaToolbarScope.() -> Unit)? = null,
         value: EditorValue = valueOf(paragraph(1, "Hello world")),
     ): SkrivaEditorState {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">Зураг нэмэх</string>
+    <string name="image">Зураг</string>
+    <string name="remove_image">Зургийг хасах</string>
+    <string name="uploading">Байршуулж байна</string>
+    <string name="upload_failed">Байршуулж чадсангүй</string>
+    <string name="retry">Дахин оролдох</string>
+    <string name="remove">Хасах</string>
+</resources>

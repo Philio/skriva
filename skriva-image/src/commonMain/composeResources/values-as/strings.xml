@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_image">প্ৰতিচ্ছবি যোগ কৰক</string>
+    <string name="image">প্ৰতিচ্ছবি</string>
+    <string name="remove_image">প্ৰতিচ্ছবি আঁতৰাওক</string>
+    <string name="uploading">আপল’ড কৰি থকা হৈছে</string>
+    <string name="upload_failed">আপল’ড কৰিব পৰা নগ’ল</string>
+    <string name="retry">পুনৰ চেষ্টা কৰক</string>
+    <string name="remove">আঁতৰাওক</string>
+</resources>
