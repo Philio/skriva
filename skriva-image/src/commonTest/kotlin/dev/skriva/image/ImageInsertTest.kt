@@ -23,6 +23,7 @@ import dev.skriva.editor.SkrivaEditorState
 import dev.skriva.editor.SkrivaLabels
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 @OptIn(ExperimentalTestApi::class)
 class ImageInsertTest {
@@ -47,5 +48,14 @@ class ImageInsertTest {
             .fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].joinToString() }
         assertEquals(listOf("Image", "Link", "Divider"), items)
+    }
+
+    @Test
+    fun GIVEN_the_images_extension_is_rebuilt_with_new_upload_state_WHEN_its_insert_is_keyed_THEN_the_key_stays_the_same() {
+        val before = SkrivaImages().inserts.single().key
+        val after = SkrivaImages(uploads = mapOf("file:///tmp/a.jpg" to ImageUpload.Uploading)).inserts.single().key
+
+        assertNotNull(before)
+        assertEquals(before, after)
     }
 }

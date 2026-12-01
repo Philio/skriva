@@ -4,6 +4,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -43,10 +44,11 @@ internal fun Modifier.hostedLoupe(center: () -> Offset, host: LoupeHost): Modifi
     if (!available) return@composed Modifier
     val density = LocalDensity.current.density
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val currentCenter by rememberUpdatedState(center)
     LaunchedEffect(host, density) {
         var session: LoupeSession? = null
         try {
-            snapshotFlow { center() to coordinates }.collect { (point, placed) ->
+            snapshotFlow { currentCenter() to coordinates }.collect { (point, placed) ->
                 val onScreen = placed?.takeIf { point.isSpecified && it.isAttached }?.localToScreen(point)?.div(density)
                 val current = session
                 session = when {

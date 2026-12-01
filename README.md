@@ -16,6 +16,7 @@ It works like a text editor and a block editor in one: selection runs across the
 - Image blocks with native photo pickers and upload support
 - Reorder blocks with drag and drop
 - Undo and redo, and hardware keyboard shortcuts
+- Smooth with very large documents (tested with 50,000 paragraphs)
 
 ### Platform look and feel
 
@@ -36,6 +37,23 @@ It works like a text editor and a block editor in one: selection runs across the
 
 - An optional read-only viewer, with selectable text
 - Converters for JSON, HTML and protobuf, plus a Tiptap module that reads and writes JSON compatible with the popular web editor
+
+## Performance
+
+Skriva is built to handle very large documents. The editor only composes the blocks that are on screen, so even a document with 50,000 paragraphs opens in under 30ms, and scrolling and typing stay well within the frame budget on 120Hz phones.
+
+These figures come from the benchmark app in `benchmark`, run on a Pixel 11 Pro XL (Android 17) and an iPhone 16 Pro Max (iOS 27.2), both at 120Hz (8.3ms per frame). Each cell shows Pixel / iPhone:
+
+| Document | Open | Scrolling | Typing | Memory |
+|---|---|---|---|---|
+| 1,000 paragraphs | 13 / 23ms | 2.3 / 1.8ms | 4.4 / 3.0ms | 97 / 135MB |
+| 10,000 paragraphs | 15 / 27ms | 2.3 / 1.8ms | 4.3 / 3.6ms | 99 / 141MB |
+| 50,000 paragraphs | 19 / 28ms | 1.7 / 1.7ms | 4.0 / 7.2ms | 107 / 165MB |
+| 10,000 mixed blocks | 18 / 25ms | 2.0 / 2.4ms | 4.6 / 3.8ms | 102 / 145MB |
+
+Scrolling and typing show the UI thread's work per frame (99th percentile), so lower than 8.3ms means no dropped frames. Memory is the whole app after garbage collection, and most of it is graphics memory that doesn't change with the document, so the document's own cost is the difference between rows. Converting the 50,000 paragraph document to and from JSON takes 37 and 67ms on the Pixel, and 32 and 73ms on the iPhone.
+
+To run it yourself, install the Android app with `./gradlew :benchmark:androidApp:installProfile`, or open `benchmark/iosApp/iosApp.xcodeproj` in Xcode and run a Release build.
 
 ## Install
 

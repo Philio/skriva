@@ -154,7 +154,7 @@ private fun DemoAppBar(
                 config = config,
                 typography = typography
             )
-            ProvideToolbarStyle(toolbarColors, typography) {
+            ProvideToolbarStyle(colors = toolbarColors, typography = typography) {
                 if (previewing) {
                     ToolbarButton(icon = EditIcon, label = "Edit", onClick = onPreview)
                 } else {

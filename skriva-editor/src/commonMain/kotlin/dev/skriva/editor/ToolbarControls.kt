@@ -247,7 +247,7 @@ fun SkrivaToolbarScope.ToolbarSeparator(modifier: Modifier = Modifier) {
 fun ToolbarIcon(icon: ImageVector, tint: Color, modifier: Modifier = Modifier) {
     val system = rememberSystemIcon(icon)
     if (system == null) {
-        Image(rememberVectorPainter(icon), contentDescription = null, modifier = modifier.size(ToolbarIconSize), colorFilter = ColorFilter.tint(tint))
+        Image(painter = rememberVectorPainter(image = icon), contentDescription = null, modifier = modifier.size(ToolbarIconSize), colorFilter = ColorFilter.tint(tint))
     } else {
         val fullSize = with(LocalDensity.current) { ToolbarIconSize.toPx() }
         val scale = remember(fullSize) { ShrinkBelowFullSize(fullSize) }

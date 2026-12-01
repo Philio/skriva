@@ -46,7 +46,12 @@ internal fun sampleValue(): EditorValue {
                 "Its documents are built from blocks, but you edit them seamlessly as one continuous piece of text.",
         ),
         paragraph(
-            "Documents convert to and from formats such as JSON and HTML, " +
+            "It works like a text editor and a block editor in one: selection runs across the whole document, " +
+                "copy and paste keeps formatting to and from other apps, " +
+                "and you can drag and drop blocks to reorder the document quickly.",
+        ),
+        paragraph(
+            "Documents convert to and from JSON, protobuf and HTML, " +
                 "and a Tiptap module offers seamless interop with the popular web editor.",
         ),
         paragraph("Everything on this page is editable, so tap anywhere and give it a go."),
@@ -55,16 +60,17 @@ internal fun sampleValue(): EditorValue {
             "The actions and the toolbar are separate from the editor. " +
                 "They can be modified, extended or replaced with your own, built from the same components. " +
                 "Extensions add new kinds of block, such as images. " +
-                "Fonts, colours, text styles and labels can all be changed too.",
+                "Fonts, colours, text styles and labels can all be changed too, and the labels already come in over 80 languages.",
         ),
         heading(2, "Styling and fonts"),
         paragraph(
-            "Bold, italic, underline, strikethrough, inline code, text colour and highlight.",
+            "Bold, italic, underline, strikethrough, inline code, links, text colour and highlight.",
             "Bold" to Mark.Bold,
             "italic" to Mark.Italic,
             "underline" to Mark.Underline,
             "strikethrough" to Mark.Strike,
             "inline code" to Mark.Code,
+            "links" to Mark.Link(href = "https://skriva.dev"),
             "text colour" to Mark.TextStyle(color = "#e60000"),
             "highlight" to Mark.TextStyle(color = "#000000", backgroundColor = "#ffff66"),
         ),
@@ -85,7 +91,7 @@ internal fun sampleValue(): EditorValue {
         Blockquote(id(), listOf(paragraph("A quoted paragraph"))),
         CodeBlock(
             id(),
-            text("val state = rememberSaveable(\n    saver = SkrivaEditorState.Saver\n) {\n    SkrivaEditorState(value)\n}\nSkrivaEditor(state, editorColors)\nSkrivaToolbar(state, toolbarColors)"),
+            text("val state = rememberSaveable(\n    saver = SkrivaEditorState.Saver\n) {\n    SkrivaEditorState(document = document)\n}\nSkrivaEditor(\n    state = state,\n    colors = editorColors\n)\nSkrivaToolbar(\n    state = state,\n    colors = toolbarColors\n)"),
             language = "kotlin",
         ),
         paragraph("An editor and toolbar sharing one state", style = "caption"),

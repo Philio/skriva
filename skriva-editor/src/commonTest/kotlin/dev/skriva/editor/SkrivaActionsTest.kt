@@ -243,6 +243,31 @@ class SkrivaActionsTest {
         assertEquals(16.sp, field("Link").layout().layoutInput.style.fontSize)
     }
 
+    @Test
+    fun GIVEN_an_extension_rebuilt_with_keyed_inserts_WHEN_the_actions_recompose_THEN_each_insert_keeps_what_it_remembered() = runComposeUiTest {
+        var remembered = 0
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello world")))
+        var version by mutableStateOf(0)
+        setContent {
+            val config = remember(version) { TestConfig.copy(extensions = listOf(rememberingExtension(onRemember = { remembered++ }))) }
+            SkrivaActions(state = state, colors = TestToolbarColors, config = config)
+        }
+
+        runOnIdle { version++ }
+
+        runOnIdle { assertEquals(1, remembered) }
+    }
+
+    private fun rememberingExtension(onRemember: () -> Unit) = object : SkrivaExtension {
+        override val inserts = listOf(
+            SkrivaInsert(label = { "Poll" }, icon = SkrivaIcons.Add, key = "poll", rememberAction = { _ ->
+                remember { onRemember() }
+                val action: () -> Unit = {}
+                action
+            }),
+        )
+    }
+
     private fun ComposeUiTest.field(label: String) = onNode(hasSetTextAction() and hasContentDescription(label))
 
     private fun ComposeUiTest.menuItems(): List<String> =

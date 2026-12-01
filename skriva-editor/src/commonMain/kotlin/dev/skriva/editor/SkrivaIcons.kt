@@ -39,9 +39,9 @@ object SkrivaIcons {
     val ArrowDropDown: ImageVector by lazy { symbol(name = "ArrowDropDown", pathData = "M480-360 280-560h400L480-360Z", sfSymbol = "chevron.down") }
 
     fun symbol(name: String, pathData: String, sfSymbol: String? = null): ImageVector {
-        val icon = ImageVector.Builder(name, 24.dp, 24.dp, viewportWidth = 960f, viewportHeight = 960f)
+        val icon = ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 960f, viewportHeight = 960f)
             .addGroup(translationY = 960f)
-            .addPath(addPathNodes(pathData), fill = SolidColor(Color.Black))
+            .addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black))
             .clearGroup()
             .build()
         return if (sfSymbol == null) icon else icon.withSfSymbol(sfSymbol)

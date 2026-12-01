@@ -31,7 +31,7 @@ fun SkrivaActions(
     val resolved = remember(colors, typography) { toolbarStyle(colors, typography) }
     val labels = config.labels.resolve()
     val inserts = remember(config.extensions) { config.extensions.flatMap { it.inserts } }
-    val insertActions = inserts.map { insert -> key(insert) { insert.rememberAction(state) } }
+    val insertActions = inserts.map { insert -> key(insert.key ?: insert) { insert.rememberAction(state) } }
     var linking by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalToolbarStyle provides resolved) {
         with(ToolbarScope) {
@@ -42,7 +42,7 @@ fun SkrivaActions(
                     val value = state.value
                     val codeBlock = value.textType == TextType.Code
                     inserts.forEachIndexed { index, insert ->
-                        ToolbarMenuItem(insert.label(), onClick = insertActions[index], icon = insert.icon, role = Role.Button)
+                        ToolbarMenuItem(text = insert.label(), onClick = insertActions[index], icon = insert.icon, role = Role.Button)
                     }
                     ToolbarMenuItem(labels.link, onClick = { linking = true }, enabled = !codeBlock, icon = SkrivaIcons.Link, role = Role.Button)
                     ToolbarMenuItem(

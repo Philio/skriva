@@ -40,6 +40,12 @@ class LabelLanguageTest {
     }
 
     @Test
+    fun GIVEN_a_Canadian_device_WHEN_the_labels_resolve_THEN_centre_and_colour_have_Canadian_spelling() = labelsIn(Locale.CANADA) { labels ->
+        assertEquals("Centre", labels.alignCentre)
+        assertEquals("Text colour", labels.textColour)
+    }
+
+    @Test
     fun GIVEN_an_American_device_WHEN_the_labels_resolve_THEN_center_has_American_spelling() = labelsIn(Locale.US) { labels ->
         assertEquals("Center", labels.alignCentre)
         assertEquals("Text color", labels.textColour)

@@ -10,7 +10,7 @@ import dev.skriva.editor.ToolbarButton
 
 @Composable
 fun SkrivaToolbarScope.ImageToolbarButton(state: SkrivaEditorState, images: SkrivaImages, modifier: Modifier = Modifier) {
-    ToolbarButton(ImageIcons.Image, images.labels.resolve().addImage, onClick = rememberAddImage(state, images), modifier = modifier)
+    ToolbarButton(icon = ImageIcons.Image, label = images.labels.resolve().addImage, onClick = rememberAddImage(state = state, images = images), modifier = modifier)
 }
 
 @Composable

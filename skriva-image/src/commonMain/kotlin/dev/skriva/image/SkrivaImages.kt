@@ -22,7 +22,7 @@ class SkrivaImages(
     )
 
     override val inserts: List<SkrivaInsert> = listOf(
-        SkrivaInsert({ labels.resolve().image }, ImageIcons.Image) { state -> rememberAddImage(state, this@SkrivaImages) },
+        SkrivaInsert(label = { labels.resolve().image }, icon = ImageIcons.Image, key = SkrivaImage.Type) { state -> rememberAddImage(state = state, images = this@SkrivaImages) },
     )
 
     fun add(state: SkrivaEditorState, image: PickedImage) {

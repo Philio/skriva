@@ -1,0 +1,43 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.5294"
+        android:scaleY="0.5294"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillAlpha="0.26"
+            android:fillColor="#FFFFFF"
+            android:pathData="M41.78,25h52.44v76h-52.44z" />
+        <group
+            android:scaleX="0.665"
+            android:scaleY="0.665"
+            android:translateX="25.82"
+            android:translateY="101">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M12 0L24 0L24 12A12 12 0 0 1 12 24A12 12 0 0 1 0 12A12 12 0 0 1 12 0Z" />
+        </group>
+        <group
+            android:scaleX="0.665"
+            android:scaleY="0.665"
+            android:translateX="94.22"
+            android:translateY="101">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M0 0L12 0A12 12 0 0 1 24 12A12 12 0 0 1 12 24A12 12 0 0 1 0 12Z" />
+        </group>
+        <group
+            android:scaleX="0.76"
+            android:scaleY="0.76"
+            android:translateX="47.86"
+            android:translateY="88.9768">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M2.13 -16.26L2.13 -15.70Q2.13 -7.47 8.50 -3.00Q14.87 1.46 26.51 1.46Q38.26 1.46 44.36 -3.03Q50.49 -7.52 50.49 -15.36Q50.49 -22.00 46.07 -25.73Q41.68 -29.49 32.11 -31.32Q22.93 -33.06 20.44 -34.40Q17.97 -35.74 17.97 -37.99Q17.97 -40.36 19.97 -41.70Q21.97 -43.07 26.44 -43.07Q30.93 -43.07 33.06 -41.36Q35.21 -39.67 35.21 -36.67L35.21 -35.74L49.51 -35.74L49.51 -36.40Q49.51 -44.04 43.24 -48.51Q36.96 -53.00 26.49 -53.00Q16.02 -53.00 9.84 -48.71Q3.69 -44.43 3.69 -37.04Q3.69 -30.81 8.11 -26.98Q12.53 -23.17 22.05 -21.31Q31.18 -19.53 33.57 -18.26Q35.96 -16.99 35.96 -14.31Q35.96 -11.60 33.55 -10.06Q31.15 -8.52 26.47 -8.52Q21.88 -8.52 19.19 -10.16Q16.50 -11.82 16.50 -15.41L16.50 -16.21L2.13 -16.26Z" />
+        </group>
+    </group>
+</vector>

@@ -51,7 +51,7 @@ class ImageUploadTest {
     fun GIVEN_the_app_says_an_upload_finished_WHEN_the_editor_shows_THEN_the_image_uses_the_uploaded_address_and_one_undo_removes_it() = runComposeUiTest {
         SkrivaImages().add(state, picked)
         var uploads by mutableStateOf<Map<String, ImageUpload>>(mapOf(local to ImageUpload.Uploading))
-        setContent { SkrivaEditor(state, TestEditorColors, config = SkrivaConfig(extensions = listOf(SkrivaImages(uploads = uploads, labels = TestImageLabels)))) }
+        setContent { SkrivaEditor(state = state, colors = TestEditorColors, config = SkrivaConfig(extensions = listOf(SkrivaImages(uploads = uploads, labels = TestImageLabels)))) }
 
         runOnIdle { uploads = mapOf(local to ImageUpload.Uploaded(remote)) }
 
@@ -69,7 +69,7 @@ class ImageUploadTest {
         SkrivaImages().add(state, picked)
         state.edit { it.removeCustomBlock(it.document.customBlocks().single().id) }
         var uploads by mutableStateOf<Map<String, ImageUpload>>(mapOf(local to ImageUpload.Uploading))
-        setContent { SkrivaEditor(state, TestEditorColors, config = SkrivaConfig(extensions = listOf(SkrivaImages(uploads = uploads, labels = TestImageLabels)))) }
+        setContent { SkrivaEditor(state = state, colors = TestEditorColors, config = SkrivaConfig(extensions = listOf(SkrivaImages(uploads = uploads, labels = TestImageLabels)))) }
 
         runOnIdle { uploads = mapOf(local to ImageUpload.Uploaded(remote)) }
         runOnIdle { state.undo() }

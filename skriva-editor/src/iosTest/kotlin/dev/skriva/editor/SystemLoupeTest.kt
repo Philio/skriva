@@ -37,6 +37,22 @@ class SystemLoupeTest {
     }
 
     @Test
+    fun GIVEN_the_editor_is_given_a_new_centre_source_WHEN_that_centre_is_set_THEN_the_loupe_follows_it() = runComposeUiTest {
+        val host = FakeLoupeHost()
+        var first by mutableStateOf(Offset.Unspecified)
+        var second by mutableStateOf(Offset.Unspecified)
+        var useSecond by mutableStateOf(false)
+        val readFirst = { first }
+        val readSecond = { second }
+        setContent { Area(host = host, centre = if (useSecond) readSecond else readFirst) }
+
+        runOnIdle { useSecond = true }
+        runOnIdle { second = Offset(60f, 90f) }
+
+        runOnIdle { assertEquals(listOf("start ${Offset(60f, 90f) / density.density}"), host.events) }
+    }
+
+    @Test
     fun GIVEN_UIKits_loupe_is_showing_WHEN_the_centre_moves_THEN_the_loupe_follows() = runComposeUiTest {
         val host = FakeLoupeHost()
         var centre by mutableStateOf(Offset(60f, 90f))

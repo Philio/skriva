@@ -24,6 +24,7 @@ interface SkrivaExtension {
 class SkrivaInsert(
     val label: @Composable () -> String,
     val icon: ImageVector,
+    val key: Any? = null,
     val rememberAction: @Composable (SkrivaEditorState) -> () -> Unit,
 )
 
