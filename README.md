@@ -13,7 +13,7 @@ It works like a text editor and a block editor in one: selection runs across the
 - Bold, italic, underline, strikethrough, inline code, links, text colour, highlight and fonts
 - Headings, quotes, code blocks, dividers and alignment
 - Nested bulleted lists, numbered lists and checklists
-- Image blocks with native photo pickers and upload support
+- Image blocks with native photo pickers, pasting and upload support
 - Reorder blocks with drag and drop
 - Undo and redo, and hardware keyboard shortcuts
 - Smooth with very large documents (tested with 50,000 paragraphs)
@@ -61,7 +61,7 @@ Add the BOM and modules you want to use to your version catalog:
 
 ```toml
 [versions]
-skriva = "0.1.1"
+skriva = "0.2.0"
 
 [libraries]
 skriva-bom = { module = "dev.skriva:skriva-bom", version.ref = "skriva" }
@@ -100,7 +100,7 @@ kotlin {
 | `skriva-editor` | `SkrivaEditor`, `SkrivaToolbar`, `SkrivaActions` and `SkrivaEditorState`<br>Includes `skriva-core` and `skriva-html` |
 | `skriva-viewer` | `SkrivaViewer`, for read-only documents |
 | `skriva-material3` | Adapters for Material 3 |
-| `skriva-image` | Image blocks, with a photo picker and upload support |
+| `skriva-image` | Image blocks, with a photo picker, pasting and upload support |
 | `skriva-core` | The document model and editing commands |
 | `skriva-html` | HTML converter |
 | `skriva-json` | JSON converter |
@@ -437,6 +437,8 @@ val config = remember(baseConfig, uploads) {
 
 `uploads` maps each picked image's local URI to `ImageUpload.Uploading`, `Failed` or `Uploaded(url)`. With `onRetry`, failed uploads offer a Retry button. Without `onImagePicked`, images keep their local URI, so they only show on the device that added them.
 
+Pasted images work the same way. An image copied in another app, or sent by the keyboard (like Gboard's clipboard and GIF suggestions), is added at the caret and passed to `onImagePicked`.
+
 ## Custom blocks
 
 An extension can add block types and insert menu items. A custom block is a type and a map of string attributes, and how it looks is up to you:
@@ -462,6 +464,8 @@ object Callouts : SkrivaExtension {
 ```
 
 The block's content runs in a `SkrivaBlockScope`, which gives you the block, its colours and its text style. `editable` is `false` in the viewer, so you can hide controls there, and `update` and `remove` change the block in the editor. To read and write the block as HTML, give its type an `HtmlBlockRule`, which maps its attributes to an HTML element and back.
+
+An extension can take pasted content too. List the MIME types it handles in `pastes`, and the editor hands it anything matching from the clipboard or the keyboard, as `skriva-image` does for images. On iOS, pasteboard types are matched by their MIME type.
 
 An extension can also override `Effects` to work with the editor's state, as `skriva-image` does to swap in uploaded URLs.
 

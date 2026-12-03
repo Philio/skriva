@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import dev.skriva.editor.SkrivaPastedContent
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.alloc
@@ -40,6 +42,7 @@ import platform.Foundation.NSItemProvider
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
+import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToURL
 import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
@@ -106,6 +109,11 @@ private suspend fun converted(provider: NSItemProvider): PickedImage? {
     return withContext(Dispatchers.Default) { uprightJpeg(data) }
 }
 
+@Composable
+internal actual fun rememberPastedImageConverter(): suspend (SkrivaPastedContent) -> PickedImage? = remember {
+    { content -> content.bytes()?.takeIf { it.isNotEmpty() }?.let { bytes -> withContext(Dispatchers.Default) { uprightJpeg(bytes.toNSData()) } } }
+}
+
 internal fun uprightJpeg(data: NSData, maxSide: Int = 4096): PickedImage? {
     val upright = uprightImage(data, maxSide) ?: return null
     val width = CGImageGetWidth(upright).toInt()
@@ -139,6 +147,9 @@ private fun uprightImage(data: NSData, maxSide: Int): CGImageRef? {
     CFRelease(source)
     return image
 }
+
+@OptIn(BetaInteropApi::class)
+private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
 private fun NSData.toByteArray(): ByteArray {
     val array = ByteArray(length.toInt())

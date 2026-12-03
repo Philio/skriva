@@ -2,8 +2,11 @@
 
 ## 0.2.0
 
-Changes in `skriva-core`.
+Changes in `skriva-core`, `skriva-editor` and `skriva-image`.
 
+- Images can be pasted from other apps and from the keyboard, like Gboard's clipboard and GIF suggestions
+- Pasted images are passed to `onImagePicked`, like picked photos
+- An extension can take pasted content by listing the MIME types it handles in `SkrivaExtension.pastes`
 - Headings and paragraphs with a named style keep their style when you press Enter at the start or in the middle, so only Enter at the end starts a plain paragraph
 
 ## 0.1.1

@@ -1,5 +1,7 @@
 package dev.skriva.editor
 
+import android.content.ContentResolver
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.text.TextUtils
@@ -23,7 +25,10 @@ import dev.skriva.core.setComposingRegion
 import dev.skriva.core.setComposingText
 import dev.skriva.core.setSelection
 
-internal class EditorInputConnection(private val state: SkrivaEditorState) : InputConnection {
+internal class EditorInputConnection(
+    private val state: SkrivaEditorState,
+    private val resolver: ContentResolver,
+) : InputConnection {
 
     private var batchDepth = 0
 
@@ -149,5 +154,22 @@ internal class EditorInputConnection(private val state: SkrivaEditorState) : Inp
 
     override fun closeConnection() = Unit
 
-    override fun commitContent(inputContentInfo: InputContentInfo, flags: Int, opts: Bundle?) = false
+    override fun commitContent(inputContentInfo: InputContentInfo, flags: Int, opts: Bundle?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return false
+        val clipboard = state.clipboard ?: return false
+        val description = inputContentInfo.description
+        val mimeType = (0 until description.mimeTypeCount).map(description::getMimeType).firstOrNull(clipboard::accepts) ?: return false
+        val granted = flags and InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION != 0
+        if (granted) {
+            try {
+                inputContentInfo.requestPermission()
+            } catch (e: Exception) {
+                return false
+            }
+        }
+        val release = { if (granted) inputContentInfo.releasePermission() }
+        val accepted = clipboard.receive(content = resolver.pastedContent(uri = inputContentInfo.contentUri, mimeType = mimeType), onDone = release)
+        if (!accepted) release()
+        return accepted
+    }
 }
