@@ -781,7 +781,7 @@ private fun BlockEntry(
     if (index > 0) Spacer(Modifier.height(gap))
     if (movable) {
         val draggable = block !is BulletList && block !is OrderedList && block !is TaskList
-        Movable(state, block.id, parent, index, ancestors, gap, draggable, block is Heading, context.style, context.moveBlockLabel) {
+        Movable(state, block.id, parent, index, ancestors, gap, draggable, block is Heading, context.style, context.moveBlockLabel, null) {
             BlockView(block, context, depth, ancestors, around)
         }
     } else {
@@ -808,7 +808,7 @@ private fun ListItems(
                     ItemRow((item as ContainerBlock).children, context, depth, rowAncestors) { marker(index, item) }
                 }
                 if (context.editable) {
-                    Movable(state, item.id, list.id, index, itemAncestors, context.style.spacing.listItems, true, true, context.style, context.moveBlockLabel) { row() }
+                    Movable(state, item.id, list.id, index, itemAncestors, context.style.spacing.listItems, true, true, context.style, context.moveBlockLabel, list::class) { row() }
                 } else {
                     row()
                 }

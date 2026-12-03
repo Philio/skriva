@@ -48,12 +48,14 @@ import androidx.compose.ui.zIndex
 import dev.skriva.core.BlockId
 import dev.skriva.core.moveBlock
 import kotlin.math.abs
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal class MovableUnit {
     var parent: BlockId? = null
+    var container: KClass<*>? = null
     var index: Int = 0
     var ancestors: List<BlockId> = emptyList()
     var gap: Float = 0f
@@ -61,7 +63,7 @@ internal class MovableUnit {
     val shift = Animatable(0f)
 }
 
-internal data class DropSlot(val parent: BlockId?, val index: Int, val y: Float, val left: Float, val level: Int)
+internal data class DropSlot(val parent: BlockId?, val index: Int, val y: Float, val left: Float, val level: Int, val container: KClass<*>? = null)
 
 internal class PlacedUnit(
     val id: BlockId,
@@ -70,6 +72,7 @@ internal class PlacedUnit(
     val ancestors: List<BlockId>,
     val gap: Float,
     val bounds: Rect,
+    val container: KClass<*>?,
 )
 
 @Stable
@@ -104,7 +107,7 @@ internal fun SkrivaEditorState.placeUnits(): Map<BlockId, PlacedUnit> {
         reorder.units.forEach { (id, unit) ->
             val coordinates = unit.coordinates?.takeIf { it.isAttached } ?: return@forEach
             val bounds = editor.localBoundingBoxOf(coordinates, clipBounds = false)
-            put(id, PlacedUnit(id, unit.parent, unit.index, unit.ancestors, unit.gap, bounds))
+            put(id, PlacedUnit(id, unit.parent, unit.index, unit.ancestors, unit.gap, bounds, unit.container))
         }
     }
 }
@@ -115,14 +118,18 @@ internal fun ReorderState.dropSlotAt(finger: Offset, dragged: BlockId, levelStep
     val leadingEdge = if (offset < 0) origin.bounds.top + offset else origin.bounds.bottom + offset
     val edges = placed.values.filter { dragged !in it.ancestors }.flatMap { unit ->
         listOf(
-            DropSlot(unit.parent, unit.index, unit.bounds.top, unit.bounds.left, unit.ancestors.size),
-            DropSlot(unit.parent, unit.index + 1, unit.bounds.bottom, unit.bounds.left, unit.ancestors.size),
+            DropSlot(unit.parent, unit.index, unit.bounds.top, unit.bounds.left, unit.ancestors.size, unit.container),
+            DropSlot(unit.parent, unit.index + 1, unit.bounds.bottom, unit.bounds.left, unit.ancestors.size, unit.container),
         )
     }
     val nearest = edges.minOf { abs(it.y - leadingEdge) }
     val close = edges.filter { abs(it.y - leadingEdge) <= nearest + 1f }
     val spacing = placed.values.maxOf { it.gap }
-    val sameBoundary = edges.filter { it.parent == origin.parent && abs(it.y - leadingEdge) <= nearest + spacing + 1f }
+    val sameKind = { edge: DropSlot ->
+        edge.parent == origin.parent ||
+            (origin.container != null && edge.container == origin.container && edge.level == origin.ancestors.size)
+    }
+    val sameBoundary = edges.filter { sameKind(it) && abs(it.y - leadingEdge) <= nearest + spacing + 1f }
     val edge = when {
         finger.x < start.x - levelStep -> close.minBy { it.level }
         finger.x > start.x + levelStep -> close.maxBy { it.level }
@@ -209,6 +216,7 @@ internal fun Movable(
     gripOnLine: Boolean,
     style: SkrivaEditorStyle,
     gripLabel: String,
+    container: KClass<*>?,
     content: @Composable () -> Unit,
 ) {
     if (!state.reorderMode) {
@@ -218,6 +226,7 @@ internal fun Movable(
     val reorder = state.reorder
     val unit = remember(id) { MovableUnit() }
     unit.parent = parent
+    unit.container = container
     unit.index = index
     unit.ancestors = ancestors
     unit.gap = with(LocalDensity.current) { gap.toPx() }
