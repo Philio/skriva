@@ -197,6 +197,30 @@ class ReorderModeTest {
     }
 
     @Test
+    fun GIVEN_two_checklists_under_headings_WHEN_an_item_is_dragged_straight_down_to_just_under_the_second_heading_THEN_it_becomes_the_first_item_of_that_list() = runComposeUiTest {
+        val state = editorShowing(
+            value = valueOf(
+                Heading(BlockId(1), level = 2, content = InlineContent("Morning")),
+                tasks(10, task(11, paragraph(12, "Walk")), task(13, paragraph(14, "Call"))),
+                Heading(BlockId(2), level = 2, content = InlineContent("Afternoon")),
+                tasks(20, task(21, paragraph(22, "Emails")), task(23, paragraph(24, "Train"))),
+            ),
+            reorder = true,
+        )
+        val call = onNodeWithText("Call").getBoundsInRoot()
+        val afternoon = onNodeWithText("Afternoon").getBoundsInRoot()
+
+        lift(grip = 2, by = afternoon.bottom + 1.dp - call.bottom)
+        onAllNodesWithContentDescription("Drag to move")[2].performTouchInput { up() }
+
+        runOnIdle {
+            val blocks = state.value.document.blocks
+            assertEquals(4, blocks.size, "$blocks")
+            assertEquals(listOf("Morning", "Walk", "Afternoon", "Call", "Emails", "Train"), state.value.texts)
+        }
+    }
+
+    @Test
     fun GIVEN_a_list_item_is_lifted_WHEN_it_is_pulled_right_under_a_sub_item_THEN_it_lines_up_with_the_sub_items() = runComposeUiTest {
         editorShowing(nestedList, reorder = true)
         val subItem = onNodeWithText("A1").getBoundsInRoot()
