@@ -121,10 +121,14 @@ internal fun ReorderState.dropSlotAt(finger: Offset, dragged: BlockId, levelStep
     }
     val nearest = edges.minOf { abs(it.y - leadingEdge) }
     val close = edges.filter { abs(it.y - leadingEdge) <= nearest + 1f }
+    val spacing = placed.values.maxOf { it.gap }
+    val sameBoundary = edges.filter { it.parent == origin.parent && abs(it.y - leadingEdge) <= nearest + spacing + 1f }
     val edge = when {
         finger.x < start.x - levelStep -> close.minBy { it.level }
         finger.x > start.x + levelStep -> close.maxBy { it.level }
-        else -> close.firstOrNull { it.parent == origin.parent } ?: close.minBy { it.level }
+        else -> close.firstOrNull { it.parent == origin.parent }
+            ?: sameBoundary.minByOrNull { abs(it.y - leadingEdge) }
+            ?: close.minBy { it.level }
     }
     if (edge.parent == origin.parent && edge.index - origin.index in 0..1) return null
     val sameSlot = edges.filter { it.parent == edge.parent && it.index == edge.index }
