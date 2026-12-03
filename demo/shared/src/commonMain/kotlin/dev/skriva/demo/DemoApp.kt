@@ -51,8 +51,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun DemoApp() {
-    val state = rememberSaveable(saver = SkrivaEditorState.Saver) { SkrivaEditorState(sampleValue()) }
+fun DemoApp(startEmpty: Boolean = false) {
+    val state = rememberSaveable(saver = SkrivaEditorState.Saver) {
+        SkrivaEditorState(initialValue = if (startEmpty) emptyValue() else sampleValue())
+    }
     var previewing by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val uploads = remember { DemoImageUploads(scope = scope) }

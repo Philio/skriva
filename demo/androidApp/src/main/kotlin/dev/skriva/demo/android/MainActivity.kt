@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         setContent {
-            DemoApp()
+            DemoApp(startEmpty = intent.getBooleanExtra("startEmpty", false))
         }
     }
 }
