@@ -258,7 +258,7 @@ class SkrivaActionsTest {
         runOnIdle { assertEquals(1, remembered) }
     }
 
-    private fun rememberingExtension(onRemember: () -> Unit) = object : SkrivaExtension {
+    private fun rememberingExtension(onRemember: () -> Int) = object : SkrivaExtension {
         override val inserts = listOf(
             SkrivaInsert(label = { "Poll" }, icon = SkrivaIcons.Add, key = "poll", rememberAction = { _ ->
                 remember { onRemember() }

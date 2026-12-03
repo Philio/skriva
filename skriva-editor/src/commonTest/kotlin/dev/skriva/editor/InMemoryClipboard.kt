@@ -14,6 +14,7 @@ class InMemoryClipboard : Clipboard {
     }
 
     @Deprecated("Skriva never reads the native clipboard from the in-memory fake")
+    @Suppress("DEPRECATION")
     override val nativeClipboard: NativeClipboard
         get() = error("The in-memory clipboard has no native clipboard")
 }

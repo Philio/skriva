@@ -190,12 +190,17 @@ class EditorInputConnectionTest {
         val state = SkrivaEditorState(valueOf(paragraph(1, "Hello"), paragraph(2, "world"), focus = 2))
         val connection = focusedConnection(state)
 
-        runOnIdle { connection.setComposingRegion(1, 4) }
-        val composition = runOnIdle { state.value.composition }
-        runOnIdle { connection.setSelection(3, 3) }
+        val composition = runOnIdle {
+            connection.setComposingRegion(1, 4)
+            state.value.composition
+        }
+        val selection = runOnIdle {
+            connection.setSelection(3, 3)
+            state.value.selection
+        }
 
         assertEquals(TextRegion(0, 3), composition)
-        assertEquals(TextRegion.caret(2), runOnIdle { state.value.selection })
+        assertEquals(TextRegion.caret(2), selection)
     }
 
     @Test
