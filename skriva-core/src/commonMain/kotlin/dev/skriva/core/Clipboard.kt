@@ -57,6 +57,13 @@ fun EditorValue.paste(fragment: Fragment): EditorValue {
         return cleared.replaceFocused(block.withContent(content.slice(0, caret) + inserted + content.slice(caret, content.length)))
             .copy(selection = TextRegion.caret(caret + inserted.length), composition = null, storedMarks = null)
     }
+    val blockPath = cleared.document.pathOf(block.id)!!
+    if (content.length == 0 && cleared.document.parentOf(blockPath)?.isItem != true) {
+        val landing = if (last is TextBlock) Position(last.id, last.content.length) else Position(block.id, 0)
+        val trailing = block.takeIf { last !is TextBlock }
+        val document = cleared.document.replace(blockPath) { pasted.blocks + listOfNotNull(trailing) }.repaired()
+        return EditorValue(document, landing.block, TextRegion.caret(landing.offset))
+    }
     val before = content.slice(0, caret)
     val after = content.slice(caret, content.length)
     var body = pasted
