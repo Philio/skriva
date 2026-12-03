@@ -86,6 +86,30 @@ class DeleteTest {
     }
 
     @Test
+    fun `GIVEN an empty paragraph above a heading WHEN the character before the heading is deleted THEN the empty paragraph goes and the heading stays`() {
+        val value = editor {
+            paragraph("")
+            heading(1, "|Title")
+        }
+
+        val result = value.deleteSurroundingText(1, 0)
+
+        assertEquals("""heading 1 "|Title"""", result.render())
+    }
+
+    @Test
+    fun `GIVEN an empty paragraph above a styled paragraph WHEN the character before it is deleted THEN the empty paragraph goes and the style stays`() {
+        val value = editor {
+            paragraph("")
+            paragraph("|Photo of Gamla stan", style = "caption")
+        }
+
+        val result = value.deleteSurroundingText(1, 0)
+
+        assertEquals("""paragraph (caption) "|Photo of Gamla stan"""", result.render())
+    }
+
+    @Test
     fun `GIVEN a caret at the start of a code block WHEN the character before is deleted THEN it becomes a paragraph`() {
         val value = editor { code("|val a") }
 

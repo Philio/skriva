@@ -163,6 +163,15 @@ class HistoryTest {
     }
 
     @Test
+    fun `GIVEN Enter at the start of a heading WHEN undone THEN the heading is back as it was`() {
+        val typist = Typist(editor { heading(1, "|Title") })
+        typist.type { it.commitText("\n") }
+
+        assertEquals("""heading 1 "|Title"""", typist.undo().render())
+        assertFalse(typist.canUndo)
+    }
+
+    @Test
     fun `GIVEN typing then backspaces WHEN undone THEN only the deleted text comes back`() {
         val typist = Typist(editor { paragraph("|") })
         typist.keys("abc")
