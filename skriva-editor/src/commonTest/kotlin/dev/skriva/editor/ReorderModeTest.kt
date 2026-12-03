@@ -175,6 +175,28 @@ class ReorderModeTest {
     }
 
     @Test
+    fun GIVEN_a_checklist_after_a_paragraph_WHEN_its_last_item_is_dragged_straight_up_to_just_under_the_paragraph_THEN_it_becomes_the_first_item() = runComposeUiTest {
+        val state = editorShowing(
+            value = valueOf(
+                paragraph(1, "Fika"),
+                tasks(10, task(11, paragraph(12, "Vasa")), task(13, paragraph(14, "Gamla")), task(15, paragraph(16, "Cafe"))),
+            ),
+            reorder = true,
+        )
+        val fika = onNodeWithText("Fika").getBoundsInRoot()
+        val cafe = onNodeWithText("Cafe").getBoundsInRoot()
+
+        lift(grip = 3, by = fika.bottom + 1.dp - cafe.top)
+        onAllNodesWithContentDescription("Drag to move")[3].performTouchInput { up() }
+
+        runOnIdle {
+            val blocks = state.value.document.blocks
+            assertEquals(2, blocks.size, "$blocks")
+            assertEquals(listOf("Fika", "Cafe", "Vasa", "Gamla"), state.value.texts)
+        }
+    }
+
+    @Test
     fun GIVEN_a_list_item_is_lifted_WHEN_it_is_pulled_right_under_a_sub_item_THEN_it_lines_up_with_the_sub_items() = runComposeUiTest {
         editorShowing(nestedList, reorder = true)
         val subItem = onNodeWithText("A1").getBoundsInRoot()

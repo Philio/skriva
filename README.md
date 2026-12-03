@@ -61,7 +61,7 @@ Add the BOM and modules you want to use to your version catalog:
 
 ```toml
 [versions]
-skriva = "0.1.0"
+skriva = "0.1.1"
 
 [libraries]
 skriva-bom = { module = "dev.skriva:skriva-bom", version.ref = "skriva" }
