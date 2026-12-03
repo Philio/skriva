@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+Changes in `skriva-core`.
+
+- Headings and paragraphs with a named style keep their style when you press Enter at the start or in the middle, so only Enter at the end starts a plain paragraph
+
 ## 0.1.1
 
 Fixes in `skriva-core` and `skriva-editor`.

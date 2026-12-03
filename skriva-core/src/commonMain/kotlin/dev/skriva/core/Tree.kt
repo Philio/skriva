@@ -103,6 +103,14 @@ internal fun TextBlock.withContent(content: InlineContent): TextBlock = when (th
     is CodeBlock -> copy(content = content)
 }
 
+internal fun TextBlock.withId(id: BlockId): TextBlock = when (this) {
+    is Paragraph -> copy(id = id)
+    is Heading -> copy(id = id)
+    is CodeBlock -> copy(id = id)
+}
+
+internal val TextBlock.isStyled: Boolean get() = continuation(id = id, content = content) != this
+
 internal fun TextBlock.continuation(id: BlockId, content: InlineContent): TextBlock = when (this) {
     is Paragraph -> Paragraph(id, content, align)
     is Heading -> Paragraph(id, content, align)

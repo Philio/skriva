@@ -15,6 +15,10 @@ internal fun EditorValue.backspaceAtBlockStart(): EditorValue {
     val path = focusPath
     val block = focusedBlock
     val parent = document.parentOf(path)
+    val above = document.siblingsOf(path).getOrNull(path.last() - 1)
+    if (block.isStyled && above is TextBlock && above.content.length == 0) {
+        return copy(document = document.replace(path.dropLast(1) + (path.last() - 1)) { emptyList() })
+    }
     if (block !is Paragraph) {
         val align = (block as? Heading)?.align
         return replaceFocused(Paragraph(block.id, block.content, align))
@@ -80,9 +84,29 @@ internal fun EditorValue.liftOutOfQuote(path: Path): EditorValue {
 private fun EditorValue.splitTextBlock(path: Path): EditorValue {
     val block = focusedBlock
     val caret = selection.min
-    val head = block.withContent(block.content.slice(0, caret))
-    val tail = block.continuation(document.nextId(), block.content.slice(caret, block.content.length))
-    return EditorValue(document.replace(path) { listOf(head, tail) }, tail.id, TextRegion.caret(0), storedMarks = keptMarks())
+    if (block.isStyled && caret == 0 && block.content.length > 0) {
+        val above = block.continuation(id = document.nextId(), content = block.content.slice(0, 0))
+        return EditorValue(
+            document = document.replace(path) { listOf(above, block) },
+            focus = block.id,
+            selection = TextRegion.caret(0),
+            storedMarks = keptMarks(),
+        )
+    }
+    val (head, tail) = block.splitAt(caret = caret, tailId = document.nextId())
+    return EditorValue(
+        document = document.replace(path) { listOf(head, tail) },
+        focus = tail.id,
+        selection = TextRegion.caret(0),
+        storedMarks = keptMarks(),
+    )
+}
+
+private fun TextBlock.splitAt(caret: Int, tailId: BlockId): Pair<TextBlock, TextBlock> {
+    val rest = content.slice(caret, content.length)
+    if (!isStyled || caret == content.length) return withContent(content.slice(0, caret)) to continuation(id = tailId, content = rest)
+    val head = if (caret == 0) continuation(id = id, content = content.slice(0, 0)) else withContent(content.slice(0, caret))
+    return head to withContent(rest).withId(tailId)
 }
 
 private fun EditorValue.splitItem(path: Path): EditorValue {
@@ -92,11 +116,16 @@ private fun EditorValue.splitItem(path: Path): EditorValue {
     val block = focusedBlock
     val caret = selection.min
     val firstId = document.nextId().value
-    val tail = block.continuation(BlockId(firstId + 1), block.content.slice(caret, block.content.length))
-    val head = item.withChildren(item.children.take(index) + block.withContent(block.content.slice(0, caret)))
+    val (before, tail) = block.splitAt(caret = caret, tailId = BlockId(firstId + 1))
+    val head = item.withChildren(item.children.take(index) + before)
     val newChildren = listOf(tail) + item.children.drop(index + 1)
     val newItem = if (item is TaskItem) TaskItem(BlockId(firstId), newChildren) else ListItem(BlockId(firstId), newChildren)
-    return EditorValue(document.replace(itemPath) { listOf(head, newItem) }, tail.id, TextRegion.caret(0), storedMarks = keptMarks())
+    return EditorValue(
+        document = document.replace(itemPath) { listOf(head, newItem) },
+        focus = tail.id,
+        selection = TextRegion.caret(0),
+        storedMarks = keptMarks(),
+    )
 }
 
 private fun EditorValue.keptMarks(): Set<Mark>? =
