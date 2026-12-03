@@ -39,6 +39,102 @@ class CustomBlockTest {
     }
 
     @Test
+    fun `GIVEN a caret on an empty line above a heading WHEN a custom block is inserted THEN it takes the line's place and the caret moves to the heading`() {
+        val value = editor {
+            paragraph("|")
+            heading(1, "Title")
+        }
+
+        val result = value.insertCustomBlock("image", mapOf("src" to "a.png"))
+
+        assertEquals(
+            """
+            custom image src="a.png"
+            heading 1 "|Title"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a caret on an empty last line WHEN a custom block is inserted THEN the line stays below it to type on`() {
+        val value = editor {
+            paragraph("Above")
+            paragraph("|")
+        }
+
+        val result = value.insertCustomBlock("image", mapOf("src" to "a.png"))
+
+        assertEquals(
+            """
+            paragraph "Above"
+            custom image src="a.png"
+            paragraph "|"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a caret at the end of the last paragraph WHEN a custom block is inserted THEN an empty line follows it to type on`() {
+        val value = editor { paragraph("Above|") }
+
+        val result = value.insertCustomBlock("image", mapOf("src" to "a.png"))
+
+        assertEquals(
+            """
+            paragraph "Above"
+            custom image src="a.png"
+            paragraph "|"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a caret on an empty last line of a quote WHEN a custom block is inserted THEN the line stays in the quote to type on`() {
+        val value = editor {
+            quote {
+                paragraph("Quoted")
+                paragraph("|")
+            }
+            paragraph("After")
+        }
+
+        val result = value.insertCustomBlock("image", mapOf("src" to "a.png"))
+
+        assertEquals(
+            """
+            blockquote
+              paragraph "Quoted"
+              custom image src="a.png"
+              paragraph "|"
+            paragraph "After"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a caret on an empty line above another custom block WHEN a custom block is inserted THEN the line stays between them to type on`() {
+        val value = editor {
+            paragraph("|")
+            custom("image", "src" to "b.png")
+        }
+
+        val result = value.insertCustomBlock("image", mapOf("src" to "a.png"))
+
+        assertEquals(
+            """
+            custom image src="a.png"
+            paragraph "|"
+            custom image src="b.png"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
     fun `GIVEN a caret at the start of a heading WHEN a custom block is inserted THEN the heading keeps its level below it`() {
         val value = editor { heading(2, "|Title") }
 

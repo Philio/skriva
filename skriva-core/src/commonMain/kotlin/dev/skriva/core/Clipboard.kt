@@ -59,8 +59,13 @@ fun EditorValue.paste(fragment: Fragment): EditorValue {
     }
     val blockPath = cleared.document.pathOf(block.id)!!
     if (content.length == 0 && cleared.document.parentOf(blockPath)?.isItem != true) {
-        val landing = if (last is TextBlock) Position(last.id, last.content.length) else Position(block.id, 0)
-        val trailing = block.takeIf { last !is TextBlock }
+        val following = cleared.document.siblingsOf(blockPath).getOrNull(blockPath.last() + 1) as? TextBlock
+        val landing = when {
+            last is TextBlock -> Position(last.id, last.content.length)
+            following != null -> Position(following.id, 0)
+            else -> Position(block.id, 0)
+        }
+        val trailing = block.takeIf { last !is TextBlock && following == null }
         val document = cleared.document.replace(blockPath) { pasted.blocks + listOfNotNull(trailing) }.repaired()
         return EditorValue(document, landing.block, TextRegion.caret(landing.offset))
     }
