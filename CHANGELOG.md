@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.1
+
+Fixes in `skriva-core` and `skriva-editor`.
+
+- A list item dragged to just above the first item of its list stays in that list
+- A list item dragged into another list of the same kind, such as one checklist into another, joins that list and keeps its checkbox
+- List items pasted into an empty paragraph keep their type, including the first one
+- Opening or closing the keyboard no longer scrolls the editor back to the caret after you've scrolled away from it
+
+## 0.1.0
+
+Initial release
