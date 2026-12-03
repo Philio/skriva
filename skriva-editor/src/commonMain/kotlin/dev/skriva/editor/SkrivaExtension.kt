@@ -14,6 +14,7 @@ import dev.skriva.html.HtmlBlockRule
 interface SkrivaExtension {
     val blocks: List<SkrivaBlockType> get() = emptyList()
     val inserts: List<SkrivaInsert> get() = emptyList()
+    val pastes: List<SkrivaPaste> get() = emptyList()
 
     @Composable
     fun Effects(state: SkrivaEditorState) {
@@ -27,6 +28,19 @@ class SkrivaInsert(
     val key: Any? = null,
     val rememberAction: @Composable (SkrivaEditorState) -> () -> Unit,
 )
+
+@Immutable
+class SkrivaPaste(
+    val mimeTypes: Set<String>,
+    val rememberAction: @Composable (SkrivaEditorState) -> suspend (SkrivaPastedContent) -> Unit,
+)
+
+class SkrivaPastedContent(
+    val mimeType: String,
+    private val read: suspend () -> ByteArray?,
+) {
+    suspend fun bytes(): ByteArray? = read()
+}
 
 @Immutable
 class SkrivaBlockType(
