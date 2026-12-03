@@ -409,6 +409,7 @@ class ReorderModeTest {
             runOnIdle { state.reorder.target }
         }
         node.performTouchInput { up() }
+        waitForIdle()
         return targets
     }
 
