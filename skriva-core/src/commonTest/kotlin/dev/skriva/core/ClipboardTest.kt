@@ -59,6 +59,34 @@ class ClipboardTest {
     }
 
     @Test
+    fun `GIVEN whole checklist items WHEN they are pasted into an empty paragraph THEN every item arrives in the checklist`() {
+        val source = editor {
+            tasks {
+                task { paragraph("^Skansen") }
+                task { paragraph("Cafe|") }
+            }
+        }
+        val target = editor {
+            heading(2, "Day two")
+            paragraph("|")
+        }
+
+        val result = target.paste(source.copySelection()!!)
+
+        assertEquals(
+            """
+            heading 2 "Day two"
+            taskList
+              taskItem
+                paragraph "Skansen"
+              taskItem
+                paragraph "Cafe|"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
     fun `GIVEN a selection WHEN it is cut THEN it is removed and can be pasted back`() {
         val value = editor { paragraph("Say [hello] there") }
 
