@@ -142,6 +142,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 @Composable
 fun SkrivaEditor(
@@ -222,13 +224,26 @@ internal fun EditorSurface(
 
     LaunchedEffect(state, editorFocused, scrollState, editable) {
         if (!editorFocused || !editable) return@LaunchedEffect
+        var caretWasInView = true
+        launch {
+            snapshotFlow { scrollState.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index to it.offset } }
+                .drop(1)
+                .collect { caretWasInView = state.visibleCaret(position = Position(state.value.focus, state.value.selection.end)) != null }
+        }
+        var previous: CaretPlace? = null
         snapshotFlow {
             val value = state.value
             CaretPlace(value.focus, value.selection.end, value.document.leafIndexOf(value.focus), keyboardInsets.getBottom(density))
         }
-            .collectLatest {
+            .collectLatest { place ->
+                val keyboardOnly = previous?.copy(keyboard = place.keyboard) == place
+                previous = place
+                if (keyboardOnly && !caretWasInView) return@collectLatest
                 withFrameNanos { }
-                if (state.edgeDrag == null) state.revealCaret(scrollState, with(density) { CaretRevealMargin.toPx() })
+                if (state.edgeDrag == null) {
+                    state.revealCaret(scrollState, with(density) { CaretRevealMargin.toPx() })
+                    caretWasInView = true
+                }
             }
     }
 
