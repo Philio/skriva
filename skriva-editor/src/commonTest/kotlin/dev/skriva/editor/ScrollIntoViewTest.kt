@@ -3,15 +3,17 @@ package dev.skriva.editor
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import dev.skriva.core.BlockId
 import dev.skriva.core.CustomBlock
 import dev.skriva.core.deleteSurroundingText
@@ -33,9 +35,7 @@ class ScrollIntoViewTest {
 
         runOnIdle { state.edit { it.focusAt(BlockId(30), 0) } }
 
-        waitUntil(timeoutMillis = 3_000) {
-            onAllNodesWithText("Paragraph 30").fetchSemanticsNodes().isNotEmpty() && onNodeWithText("Paragraph 30").isDisplayed()
-        }
+        waitUntil(timeoutMillis = 3_000) { showsInsideEditor(text = "Paragraph 30") }
     }
 
     @Test
@@ -50,10 +50,17 @@ class ScrollIntoViewTest {
             SkrivaEditor(state, TestEditorColors, Modifier.height(300.dp).testTag(EDITOR), config = SkrivaConfig(extensions = listOf(tall)))
         }
         onNodeWithTag(EDITOR).requestFocus()
-        waitUntil(timeoutMillis = 3_000) { onNodeWithText("Caret here").isDisplayed() }
+        waitUntil(timeoutMillis = 3_000) { showsInsideEditor(text = "Caret here") }
 
         runOnIdle { state.edit { it.deleteSurroundingText(1, 0) } }
 
-        waitUntil(timeoutMillis = 3_000) { onNodeWithText("Caret here").isDisplayed() }
+        waitUntil(timeoutMillis = 3_000) { showsInsideEditor(text = "Caret here") }
+    }
+
+    private fun ComposeUiTest.showsInsideEditor(text: String): Boolean {
+        val node = onAllNodesWithText(text).fetchSemanticsNodes().firstOrNull() ?: return false
+        val bounds = Rect(offset = node.positionInRoot, size = node.size.toSize())
+        val editor = onNodeWithTag(EDITOR).fetchSemanticsNode().boundsInRoot
+        return bounds.top >= editor.top && bounds.bottom <= editor.bottom
     }
 }
