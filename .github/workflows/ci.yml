@@ -1,0 +1,222 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Lint
+        run: ./gradlew lint --continue
+
+      - name: Upload the lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-reports
+          path: "**/build/reports/lint-results*.html"
+
+  unit-tests:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Run the unit tests
+        run: ./gradlew testAndroidHostTest --continue
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: "**/build/reports/tests/testAndroidHostTest/"
+
+  android-tests:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SYSTEM_IMAGE: system-images;android-37.0;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start an emulator
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name ci --package "$SYSTEM_IMAGE"
+          config="$ANDROID_AVD_HOME/ci.avd/config.ini"
+          sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.ramSize|hw\.keyboard)=/d' "$config"
+          printf 'hw.lcd.width=1344\nhw.lcd.height=2992\nhw.lcd.density=480\nhw.ramSize=4096\nhw.keyboard=no\n' >> "$config"
+          "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 600 "$adb" wait-for-device
+          for attempt in $(seq 120); do
+            [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          if [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
+            echo "The emulator didn't finish booting"
+            tail -50 emulator.log
+            exit 1
+          fi
+          "$adb" shell wm dismiss-keyguard
+
+      - name: Run the device tests
+        id: device-tests
+        run: |
+          set +e
+          ./gradlew connectedAndroidDeviceTest --continue 2>&1 | tee device-tests.log
+          status=${PIPESTATUS[0]}
+          set -e
+          [ "$status" -eq 0 ] && exit 0
+          failed=$(grep -o "Execution failed for task '[^']*:connectedAndroidDeviceTest'" device-tests.log | cut -d"'" -f2 | sort -u)
+          [ -n "$failed" ] || exit "$status"
+          echo "::warning::Running the failed device tests once more: $failed"
+          echo "retried=true" >> "$GITHUB_OUTPUT"
+          cp device-tests.log device-tests-first-attempt.log
+          ./gradlew $failed --continue
+
+      - name: Upload the test reports
+        if: failure() || steps.device-tests.outputs.retried == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-reports
+          path: |
+            **/build/reports/androidTests/
+            device-tests-first-attempt.log
+            emulator.log
+
+  ios-tests:
+    name: ios-tests (${{ matrix.name }})
+    needs: unit-tests
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: latest iOS
+            runner: xcode-27
+            ios: latest
+          - name: iOS 17
+            runner: macos-15
+            ios: "17.0"
+            xcode: "26.2"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ matrix.runner }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Download the iOS ${{ matrix.ios }} simulator
+        if: matrix.ios != 'latest'
+        run: |
+          xcrun simctl list > /dev/null
+          xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }}
+
+      - name: Use Xcode ${{ matrix.xcode }}
+        if: matrix.xcode
+        run: sudo xcode-select --switch /Applications/Xcode_${{ matrix.xcode }}.app
+
+      - name: Pick an iPhone simulator
+        id: simulator
+        env:
+          IOS: ${{ matrix.ios }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, sys
+
+          def simctl(*args):
+              return subprocess.check_output(["xcrun", "simctl", *args], text=True)
+
+          def version(runtime):
+              return tuple(int(part) for part in runtime["version"].split("."))
+
+          wanted = os.environ["IOS"]
+          runtimes = [
+              r for r in json.loads(simctl("list", "runtimes", "--json"))["runtimes"]
+              if r.get("platform") == "iOS" and r["isAvailable"]
+              and (wanted == "latest" or version(r)[:2] == tuple(int(part) for part in wanted.split(".")))
+          ]
+          if not runtimes:
+              sys.exit(f"No iOS {wanted} simulator runtime is available")
+          runtime = max(runtimes, key=version)
+          phones = [
+              d for d in json.loads(simctl("list", "devices", "available", "--json"))["devices"].get(runtime["identifier"], [])
+              if d["name"].startswith("iPhone") and "Pro Max" in d["name"]
+          ]
+          if phones:
+              phone = max(phones, key=lambda d: d["name"])
+              udid, name = phone["udid"], phone["name"]
+          else:
+              types = [t for t in runtime["supportedDeviceTypes"] if t["productFamily"] == "iPhone"]
+              chosen = next((t for t in types if "Pro Max" in t["name"]), types[0])
+              name = chosen["name"]
+              udid = simctl("create", name, chosen["identifier"], runtime["identifier"]).strip()
+          print(f"udid={udid}")
+          print(f"name={name} (iOS {runtime['version']})")
+          PY
+
+      - name: Run the simulator tests on ${{ steps.simulator.outputs.name }}
+        run: ./gradlew iosSimulatorArm64Test --device ${{ steps.simulator.outputs.udid }} --continue
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-reports-${{ matrix.ios }}
+          path: "**/build/reports/tests/iosSimulatorArm64Test/"

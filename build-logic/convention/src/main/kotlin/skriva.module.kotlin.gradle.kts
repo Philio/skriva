@@ -8,6 +8,7 @@ val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 apply(plugin = libs.findPlugin("kotlin-multiplatform").get().get().pluginId)
 apply(plugin = libs.findPlugin("android-kotlin-multiplatform-library").get().get().pluginId)
+apply(plugin = "com.android.lint")
 
 configure<KotlinMultiplatformExtension> {
     jvmToolchain(21)

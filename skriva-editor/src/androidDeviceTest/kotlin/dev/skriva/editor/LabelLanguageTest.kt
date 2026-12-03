@@ -52,18 +52,18 @@ class LabelLanguageTest {
     }
 
     @Test
-    fun GIVEN_Chinese_with_no_script_or_region_WHEN_the_labels_resolve_THEN_they_are_Simplified() = labelsIn(Locale("zh")) { labels ->
+    fun GIVEN_Chinese_with_no_script_or_region_WHEN_the_labels_resolve_THEN_they_are_Simplified() = labelsIn(Locale.forLanguageTag("zh")) { labels ->
         assertEquals("撤消", labels.undo)
         assertEquals("粗体", labels.bold)
     }
 
     @Test
-    fun GIVEN_Chinese_in_Singapore_with_no_script_WHEN_the_labels_resolve_THEN_they_are_Simplified() = labelsIn(Locale("zh", "SG")) { labels ->
+    fun GIVEN_Chinese_in_Singapore_with_no_script_WHEN_the_labels_resolve_THEN_they_are_Simplified() = labelsIn(Locale.forLanguageTag("zh-SG")) { labels ->
         assertEquals("粗体", labels.bold)
     }
 
     @Test
-    fun GIVEN_Cantonese_WHEN_the_labels_resolve_THEN_they_use_Hong_Kong_words() = labelsIn(Locale("yue")) { labels ->
+    fun GIVEN_Cantonese_WHEN_the_labels_resolve_THEN_they_use_Hong_Kong_words() = labelsIn(Locale.forLanguageTag("yue")) { labels ->
         assertEquals("取消復原", labels.redo)
         assertEquals("字體", labels.font)
     }

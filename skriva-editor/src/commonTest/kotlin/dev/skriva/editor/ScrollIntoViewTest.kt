@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,8 +33,9 @@ class ScrollIntoViewTest {
 
         runOnIdle { state.edit { it.focusAt(BlockId(30), 0) } }
 
-        waitUntil(timeoutMillis = 3_000) { onAllNodesWithText("Paragraph 30").fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Paragraph 30").assertIsDisplayed()
+        waitUntil(timeoutMillis = 3_000) {
+            onAllNodesWithText("Paragraph 30").fetchSemanticsNodes().isNotEmpty() && onNodeWithText("Paragraph 30").isDisplayed()
+        }
     }
 
     @Test
