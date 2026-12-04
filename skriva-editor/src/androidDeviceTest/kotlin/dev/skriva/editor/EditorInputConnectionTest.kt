@@ -1,11 +1,13 @@
 package dev.skriva.editor
 
+import android.content.ClipDescription
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputContentInfo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -24,6 +26,7 @@ import dev.skriva.core.selectRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -215,14 +218,64 @@ class EditorInputConnectionTest {
         assertTrue(info.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0)
     }
 
+    @Test
+    fun GIVEN_an_extension_that_takes_images_WHEN_the_keyboard_connects_THEN_it_is_told_images_are_welcome() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
+        val info = EditorInfo()
+
+        focusedConnection(state = state, info = info, extensions = listOf(takingImages { }))
+
+        assertEquals(listOf("image/*"), info.contentMimeTypes?.toList())
+    }
+
+    @Test
+    fun GIVEN_no_extension_takes_content_WHEN_the_keyboard_connects_THEN_it_is_told_only_text_is_welcome() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
+        val info = EditorInfo()
+
+        focusedConnection(state, info)
+
+        assertNull(info.contentMimeTypes)
+    }
+
+    @Test
+    fun GIVEN_an_extension_that_takes_images_WHEN_the_keyboard_commits_a_GIF_THEN_the_extension_gets_it() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
+        val gif = TestImage(mimeType = "image/gif", bytes = byteArrayOf(4, 5, 6))
+        val received = mutableListOf<Pair<String, List<Byte>>>()
+        val connection = focusedConnection(state = state, extensions = listOf(takingImages { content -> received += content.mimeType to content.bytes()?.toList().orEmpty() }))
+
+        val committed = runOnIdle { connection.commitContent(gif.contentInfo(), InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null) }
+
+        assertTrue(committed)
+        waitUntil(timeoutMillis = 3_000) { runOnIdle { received.isNotEmpty() } }
+        runOnIdle { assertEquals(listOf("image/gif" to gif.bytes.toList()), received) }
+    }
+
+    @Test
+    fun GIVEN_no_extension_takes_GIFs_WHEN_the_keyboard_commits_one_THEN_it_is_refused() = runComposeUiTest {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello")))
+        val gif = TestImage(mimeType = "image/gif", bytes = byteArrayOf(4, 5, 6))
+        var received = false
+        val connection = focusedConnection(state = state, extensions = listOf(takingImages("image/png") { received = true }))
+
+        val committed = runOnIdle { connection.commitContent(gif.contentInfo(), 0, null) }
+
+        assertFalse(committed)
+        runOnIdle { assertFalse(received) }
+    }
+
+    private fun TestImage.contentInfo() = InputContentInfo(TestImageProvider.add(this), ClipDescription("keyboard", arrayOf(mimeType)))
+
     private fun ComposeUiTest.focusedConnection(
         state: SkrivaEditorState,
         info: EditorInfo = EditorInfo(),
+        extensions: List<SkrivaExtension> = emptyList(),
     ): InputConnection {
         lateinit var view: View
         setContent {
             view = LocalView.current
-            SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR))
+            SkrivaEditor(state = state, colors = TestEditorColors, modifier = Modifier.testTag(EDITOR), config = TestConfig.copy(extensions = extensions))
         }
         onNodeWithTag(EDITOR).requestFocus()
         return runOnIdle { requireNotNull(view.onCreateInputConnection(info)) }
