@@ -23,6 +23,8 @@ import dev.skriva.core.textBlocks
 import dev.skriva.demo.resources.Res
 import dev.skriva.image.SkrivaImage
 
+internal fun emptyValue(): EditorValue = EditorValue(document = Document(blocks = listOf(Paragraph(id = BlockId(1)))))
+
 internal fun sampleValue(): EditorValue {
     var next = 0L
     fun id() = BlockId(++next)

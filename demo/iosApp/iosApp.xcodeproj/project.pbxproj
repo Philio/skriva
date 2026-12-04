@@ -8,7 +8,18 @@
 
 /* Begin PBXFileReference section */
 		4887A6CA9ABE5D551B1B3EB2 /* Skriva.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Skriva.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		533DB268B56D0D6A6A2FAF53 /* iosAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		DB5C9063F91613575A6A9890 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 14912AA0C49B9B7E9FED8967 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BFF5FB192619DDD1472218F1;
+			remoteInfo = iosApp;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		7E52BD72E6E5816585323463 /* Exceptions for "iosApp" folder in "iosApp" target */ = {
@@ -34,10 +45,22 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
+		53ECE656BACFB5A460886133 /* iosAppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iosAppUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		5791B9DADEDCA73F3DD89FBC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F355A8F9D2CD2621B428932 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -51,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				4887A6CA9ABE5D551B1B3EB2 /* Skriva.app */,
+				533DB268B56D0D6A6A2FAF53 /* iosAppUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -60,6 +84,7 @@
 			children = (
 				F421CD41B84B463E0BF22546 /* Configuration */,
 				9052EF7CBA0E5BAE805DE5F5 /* iosApp */,
+				53ECE656BACFB5A460886133 /* iosAppUITests */,
 				52BD12C80DD2D905DE894EFC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -90,6 +115,29 @@
 			productReference = 4887A6CA9ABE5D551B1B3EB2 /* Skriva.app */;
 			productType = "com.apple.product-type.application";
 		};
+		82DB8E2DFF0C61A46D9C02D5 /* iosAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8A846CF28D85B74CFB92D7EE /* Build configuration list for PBXNativeTarget "iosAppUITests" */;
+			buildPhases = (
+				C46D5E94515A20E1DBCB0088 /* Sources */,
+				8F355A8F9D2CD2621B428932 /* Frameworks */,
+				8F7A9859A61562388EDC93B9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BED88AFBFDC8CAE8A3E22AF5 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				53ECE656BACFB5A460886133 /* iosAppUITests */,
+			);
+			name = iosAppUITests;
+			packageProductDependencies = (
+			);
+			productName = iosAppUITests;
+			productReference = 533DB268B56D0D6A6A2FAF53 /* iosAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -102,6 +150,10 @@
 				TargetAttributes = {
 					BFF5FB192619DDD1472218F1 = {
 						CreatedOnToolsVersion = 16.2;
+					};
+					82DB8E2DFF0C61A46D9C02D5 = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = BFF5FB192619DDD1472218F1;
 					};
 				};
 			};
@@ -120,12 +172,20 @@
 			projectRoot = "";
 			targets = (
 				BFF5FB192619DDD1472218F1 /* iosApp */,
+				82DB8E2DFF0C61A46D9C02D5 /* iosAppUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5C38BEC0A7166084F8742DFC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F7A9859A61562388EDC93B9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -164,7 +224,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C46D5E94515A20E1DBCB0088 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BED88AFBFDC8CAE8A3E22AF5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BFF5FB192619DDD1472218F1 /* iosApp */;
+			targetProxy = DB5C9063F91613575A6A9890 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7B3B31A63CFA4CCAB3E96B06 /* Release */ = {
@@ -356,6 +431,38 @@
 			};
 			name = Debug;
 		};
+		03B495ED0E28BE698B96D4AB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.skriva.demo.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = iosApp;
+			};
+			name = Debug;
+		};
+		BF3B3652A3D1742D054294C7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.skriva.demo.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = iosApp;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -373,6 +480,15 @@
 			buildConfigurations = (
 				D92DF598D1B89636856BCBF1 /* Debug */,
 				BD19247A80F2D2560256CA87 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8A846CF28D85B74CFB92D7EE /* Build configuration list for PBXNativeTarget "iosAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				03B495ED0E28BE698B96D4AB /* Debug */,
+				BF3B3652A3D1742D054294C7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

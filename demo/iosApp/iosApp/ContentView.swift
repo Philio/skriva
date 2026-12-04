@@ -4,7 +4,7 @@ import DemoApp
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        MainViewControllerKt.MainViewController(startEmpty: ProcessInfo.processInfo.arguments.contains("-startEmpty"))
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

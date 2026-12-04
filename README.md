@@ -1,4 +1,19 @@
-# Skriva
+[![CI](https://github.com/Philio/skriva/actions/workflows/ci.yml/badge.svg)](https://github.com/Philio/skriva/actions/workflows/ci.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/dev.skriva/skriva-bom?label=Maven%20Central)](https://central.sonatype.com/artifact/dev.skriva/skriva-bom)
+
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo-light.svg" alt="Skriva">
+  </picture>
+</h1>
+
+<p align="center">
+  <img src="docs/images/demo-android.gif" alt="Skriva on Android" width="47%">
+  <img src="docs/images/demo-ios.gif" alt="Skriva on iOS" width="48.2%">
+</p>
+
+---
 
 Skriva (Swedish for "to write") is a rich text editor for Compose and Compose Multiplatform. It currently supports Android and iOS.
 
