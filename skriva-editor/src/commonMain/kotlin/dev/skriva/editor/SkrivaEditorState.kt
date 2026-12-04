@@ -304,12 +304,24 @@ class SkrivaEditorState(initialValue: EditorValue) {
             return
         }
         endSlot = null
+        keepPlaceForInserts(before = before.document, after = after.document)
         value = after
         history = history.record(slot?.before ?: before, after, started.elapsedNow().inWholeMilliseconds, typing)
         if (after.document !== before.document) caretHandleVisible = false
     }
 
+    private fun keepPlaceForInserts(before: Document, after: Document) {
+        val list = scroll ?: return
+        val first = list.firstVisibleItemIndex
+        val top = before.blocks.getOrNull(first)?.id ?: return
+        val above = before.blocks.take(first).map { it.id }
+        if (after.blocks.take(first).map { it.id } == above && after.blocks.indexOfFirst { it.id == top } > first) {
+            list.requestScrollToItem(index = first, scrollOffset = list.firstVisibleItemScrollOffset)
+        }
+    }
+
     private fun restore(rest: History, restored: EditorValue) {
+        keepPlaceForInserts(before = value.document, after = restored.document)
         history = rest
         value = restored
         externalEdits++
