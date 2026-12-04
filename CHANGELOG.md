@@ -6,6 +6,7 @@ Changes in `skriva-core`, `skriva-editor` and `skriva-image`.
 
 - Images can be pasted from other apps and from the keyboard, like Gboard's clipboard and GIF suggestions
 - Pasted images are passed to `onImagePicked`, like picked photos
+- On iOS, picked and pasted JPEG, PNG, GIF and WebP files are kept as they are, so transparency and animation survive, and only other formats such as HEIC are converted to JPEG. As on Android, kept files aren't resized and keep their metadata
 - An extension can take pasted content by listing the MIME types it handles in `SkrivaExtension.pastes`
 - Headings and paragraphs with a named style keep their style when you press Enter at the start or in the middle, so only Enter at the end starts a plain paragraph
 - An image, divider or custom block added on an empty line takes that line's place when text follows it
