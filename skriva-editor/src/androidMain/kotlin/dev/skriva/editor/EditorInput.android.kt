@@ -49,7 +49,8 @@ internal actual suspend fun PlatformTextInputSessionScope.startEditorInput(state
     }
     startInputMethod { info ->
         info.configureFor(state.value)
-        EditorInputConnection(state)
+        info.acceptContent(state.clipboard?.mimeTypes.orEmpty())
+        EditorInputConnection(state, view.context.contentResolver)
     }
 }
 
@@ -104,6 +105,10 @@ private fun EditorInfo.configureFor(value: EditorValue) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         setInitialSurroundingText(value.keyboardText)
     }
+}
+
+private fun EditorInfo.acceptContent(mimeTypes: Set<String>) {
+    if (mimeTypes.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) contentMimeTypes = mimeTypes.toTypedArray()
 }
 
 internal actual val KeyEvent.isTypedEvent: Boolean

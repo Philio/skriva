@@ -10,6 +10,7 @@ import dev.skriva.editor.SkrivaBlockType
 import dev.skriva.editor.SkrivaEditorState
 import dev.skriva.editor.SkrivaExtension
 import dev.skriva.editor.SkrivaInsert
+import dev.skriva.editor.SkrivaPaste
 
 class SkrivaImages(
     val onImagePicked: ((PickedImage) -> Unit)? = null,
@@ -23,6 +24,10 @@ class SkrivaImages(
 
     override val inserts: List<SkrivaInsert> = listOf(
         SkrivaInsert(label = { labels.resolve().image }, icon = ImageIcons.Image, key = SkrivaImage.Type) { state -> rememberAddImage(state = state, images = this@SkrivaImages) },
+    )
+
+    override val pastes: List<SkrivaPaste> = listOf(
+        SkrivaPaste(mimeTypes = setOf("image/*")) { state -> rememberPasteImage(state = state, images = this@SkrivaImages) },
     )
 
     fun add(state: SkrivaEditorState, image: PickedImage) {
