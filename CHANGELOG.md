@@ -8,6 +8,7 @@ Changes in `skriva-core`, `skriva-editor` and `skriva-image`.
 - Pasted images are passed to `onImagePicked`, like picked photos
 - An extension can take pasted content by listing the MIME types it handles in `SkrivaExtension.pastes`
 - Headings and paragraphs with a named style keep their style when you press Enter at the start or in the middle, so only Enter at the end starts a plain paragraph
+- An image, divider or custom block added on an empty line takes that line's place when text follows it
 
 ## 0.1.1
 
