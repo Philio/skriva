@@ -101,7 +101,6 @@ internal class HtmlWriter(rules: List<HtmlBlockRule>) {
             val wanted = content.marks
                 .filter { it.start <= start && it.end >= end }
                 .map { it.mark }
-                .filter { it !is Mark.Link || SkrivaHtml.isSafeLink(it.href) }
                 .distinct()
                 .sortedBy { it.rank }
             val kept = open.zip(wanted).takeWhile { (a, b) -> a == b }.size

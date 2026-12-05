@@ -185,8 +185,16 @@ internal fun EditorSurface(
     val pastedContentReader = rememberPastedContentReader()
     val pasteActions = if (editable) rememberPasteActions(state, config.extensions) else emptyList()
     val currentPasteActions by rememberUpdatedState(pasteActions)
-    DisposableEffect(state, systemClipboard, clipboardScope, fontKeys, htmlRules, pastedContentReader) {
-        state.clipboard = EditorClipboard(systemClipboard, clipboardScope, fontKeys, htmlRules, pastedContentReader) { currentPasteActions }
+    DisposableEffect(state, systemClipboard, clipboardScope, fontKeys, htmlRules, config.linkSchemes, pastedContentReader) {
+        state.clipboard = EditorClipboard(
+            clipboard = systemClipboard,
+            scope = clipboardScope,
+            fonts = fontKeys,
+            rules = htmlRules,
+            linkSchemes = config.linkSchemes,
+            reader = pastedContentReader,
+            pastes = { currentPasteActions },
+        )
         onDispose { state.clipboard = null }
     }
     var editorFocused by remember { mutableStateOf(false) }

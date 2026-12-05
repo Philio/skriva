@@ -270,7 +270,7 @@ val fromBytes = SkrivaProtobuf.read(bytes = bytes)
 
 ### HTML
 
-For showing documents on the web. Pass it your `SkrivaConfig` so custom fonts and blocks come through:
+For showing documents on the web. Pass it your `SkrivaConfig` so custom fonts, blocks and link schemes come through:
 
 ```kotlin
 val html = SkrivaHtml.write(document = document, config = config)
@@ -357,6 +357,7 @@ Create a `SkrivaConfig` to define all your customisations. The editor, toolbar, 
 | `labels` | Your own wording for any label; the rest follow the device language |
 | `spacing` | Space between blocks and between list items |
 | `extensions` | Custom blocks, such as images |
+| `linkSchemes` | Which links the viewer opens, the link dialog accepts and HTML keeps. Web, email and phone links by default; add your own with `LinkSchemes.Default + "notes"`, or set it to `null` to allow any link |
 
 ```kotlin
 val config = SkrivaConfig(

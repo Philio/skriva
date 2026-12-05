@@ -5,7 +5,9 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.platform.Clipboard
 import dev.skriva.core.Document
 import dev.skriva.core.Fragment
+import dev.skriva.core.LinkSchemes
 import dev.skriva.core.customBlocks
+import dev.skriva.core.filterLinks
 import dev.skriva.core.textBlocks
 import dev.skriva.html.HtmlBlockRule
 import dev.skriva.html.SkrivaHtml
@@ -18,6 +20,7 @@ internal class EditorClipboard(
     private val scope: CoroutineScope,
     private val fonts: Set<String>,
     private val rules: List<HtmlBlockRule>,
+    private val linkSchemes: Set<String>?,
     private val reader: PastedContentReader,
     private val pastes: () -> List<PasteAction>,
 ) {
@@ -27,14 +30,14 @@ internal class EditorClipboard(
     fun accepts(mimeType: String): Boolean = pastes().any { it.accepts(mimeType) }
 
     fun write(fragment: Fragment) {
-        val contents = ClipContents(fragment.text, SkrivaHtml.write(Document(fragment.blocks), rules))
+        val contents = ClipContents(fragment.text, SkrivaHtml.write(document = Document(fragment.blocks), rules = rules, linkSchemes = linkSchemes))
         scope.launch { lastCopied = clipboard.writeContents(contents) to fragment }
     }
 
     fun read(onFragment: (Fragment) -> Unit) {
         scope.launch {
             val contents = clipboard.readContents()
-            val rich = contents?.let { pastedFragment(contents = it, remembered = lastCopied, fonts = fonts, rules = rules, plainText = false) }
+            val rich = contents?.let { pastedFragment(contents = it, remembered = lastCopied, fonts = fonts, rules = rules, linkSchemes = linkSchemes, plainText = false) }
             val pasted = if (rich == null && pastes().isNotEmpty()) reader.read(clipboard, ::accepts) else emptyList()
             when {
                 rich != null -> onFragment(rich)
@@ -66,13 +69,14 @@ internal fun pastedFragment(
     remembered: Pair<ClipContents, Fragment>?,
     fonts: Set<String>,
     rules: List<HtmlBlockRule> = emptyList(),
+    linkSchemes: Set<String>? = LinkSchemes.Default,
     plainText: Boolean = true,
 ): Fragment? {
     val text = contents.text
-    if (remembered != null && remembered.first == contents) return remembered.second
+    if (remembered != null && remembered.first == contents) return Fragment(Document(remembered.second.blocks).filterLinks(linkSchemes).blocks)
     val fromHtml = contents.html
         ?.takeIf { it.isNotBlank() }
-        ?.let { SkrivaHtml.read(it, fonts, rules, pasted = true) }
+        ?.let { SkrivaHtml.read(html = it, fonts = fonts, rules = rules, pasted = true, linkSchemes = linkSchemes) }
         ?.takeIf { document -> document.textBlocks().any { it.content.text.isNotEmpty() } || document.customBlocks().isNotEmpty() }
         ?.let { Fragment(it.blocks) }
     return fromHtml ?: text?.takeIf { plainText }?.let(Fragment::plainText)

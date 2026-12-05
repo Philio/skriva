@@ -91,6 +91,34 @@ class HtmlWriterTest {
     }
 
     @Test
+    fun `GIVEN an FTP link WHEN written with the default schemes THEN only its text is written`() {
+        val document = document(paragraph("a", Mark.Link("ftp://skriva.dev").over(0, 1)))
+
+        assertEquals("<p>a</p>", SkrivaHtml.write(document))
+    }
+
+    @Test
+    fun `GIVEN link schemes WHEN links are written THEN only links with those schemes or none keep their link`() {
+        val document = document(
+            paragraph("a", Mark.Link(href = "notes://1", target = null, rel = null).over(0, 1)),
+            paragraph("b", Mark.Link(href = "https://skriva.dev", target = null, rel = null).over(0, 1)),
+            paragraph("c", Mark.Link(href = "/docs", target = null, rel = null).over(0, 1)),
+        )
+
+        assertEquals(
+            """<p><a href="notes://1">a</a></p><p>b</p><p><a href="/docs">c</a></p>""",
+            SkrivaHtml.write(document = document, linkSchemes = setOf("notes")),
+        )
+    }
+
+    @Test
+    fun `GIVEN link schemes turned off WHEN a link with any scheme is written THEN it keeps its link`() {
+        val document = document(paragraph("a", Mark.Link(href = "notes://1", target = null, rel = null).over(0, 1)))
+
+        assertEquals("""<p><a href="notes://1">a</a></p>""", SkrivaHtml.write(document = document, linkSchemes = null))
+    }
+
+    @Test
     fun `GIVEN text with HTML characters WHEN written THEN they are escaped`() {
         val document = document(paragraph("a < b & \"c\" > d"))
 

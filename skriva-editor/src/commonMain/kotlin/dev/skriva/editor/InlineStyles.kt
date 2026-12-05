@@ -16,17 +16,18 @@ import dev.skriva.core.TextRegion
 internal fun InlineContent.annotated(style: SkrivaEditorStyle, composition: TextRegion?, links: Boolean = false): AnnotatedString =
     buildAnnotatedString {
         append(text)
+        val shown = if (links) marks.filter { range -> (range.mark as? Mark.Link)?.let { style.opens(it.href) } != false } else marks
         if (links) {
-            marks.forEach { range ->
+            shown.forEach { range ->
                 val mark = range.mark
                 if (mark is Mark.Link) addLink(LinkAnnotation.Url(mark.href), range.start, range.end)
             }
         }
-        val cuts = (marks.flatMap { listOf(it.start, it.end) } + listOfNotNull(composition?.min, composition?.max) + 0 + text.length)
+        val cuts = (shown.flatMap { listOf(it.start, it.end) } + listOfNotNull(composition?.min, composition?.max) + 0 + text.length)
             .distinct()
             .sorted()
         cuts.zipWithNext().forEach { (start, end) ->
-            val active = marks.filter { it.start <= start && it.end >= end }.map { it.mark }
+            val active = shown.filter { it.start <= start && it.end >= end }.map { it.mark }
             val composing = composition != null && composition.min <= start && composition.max >= end
             spanStyleOf(active, composing, style)?.let { addStyle(it, start, end) }
         }

@@ -70,6 +70,6 @@ fun SkrivaActions(
                 )
             }
         }
-        if (linking) LinkDialog(state, labels, onDismiss = { linking = false })
+        if (linking) LinkDialog(state = state, labels = labels, linkSchemes = config.linkSchemes, onDismiss = { linking = false })
     }
 }

@@ -5,13 +5,16 @@ import dev.skriva.core.Document
 import dev.skriva.core.Fragment
 import dev.skriva.core.Heading
 import dev.skriva.core.InlineContent
+import dev.skriva.core.LinkSchemes
+import dev.skriva.core.Mark
+import dev.skriva.core.MarkRange
+import dev.skriva.core.Paragraph
 import dev.skriva.html.HtmlBlockRule
 import dev.skriva.html.HtmlElement
 import dev.skriva.html.SkrivaHtml
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 class PastedFragmentTest {
 
@@ -23,12 +26,32 @@ class PastedFragmentTest {
     }
 
     @Test
+    fun GIVEN_link_schemes_WHEN_HTML_with_links_is_pasted_THEN_only_links_with_those_schemes_keep_their_link() {
+        val html = """<p><a href="notes://1">a</a> <a href="intent://scan">b</a></p>"""
+
+        val fragment = pastedFragment(contents = ClipContents("a b", html), remembered = null, fonts = emptySet(), linkSchemes = setOf("notes"))
+
+        val paragraph = fragment?.blocks?.single() as Paragraph
+        assertEquals(listOf("notes://1"), paragraph.content.marks.map { (it.mark as Mark.Link).href })
+    }
+
+    @Test
     fun GIVEN_the_clipboard_still_holding_the_last_copy_WHEN_pasted_THEN_the_copied_blocks_are_used() {
         val copied = Fragment(listOf(Heading(BlockId(1), 1, InlineContent("Title"))))
 
         val fragment = pastedFragment(ClipContents("Title", "<h1>Title</h1>"), remembered = ClipContents("Title", "<h1>Title</h1>") to copied, fonts = emptySet())
 
-        assertSame(copied, fragment)
+        assertEquals(copied, fragment)
+    }
+
+    @Test
+    fun GIVEN_the_last_copy_holds_a_link_with_another_scheme_WHEN_pasted_THEN_the_link_is_dropped() {
+        val linked = Paragraph(BlockId(1), InlineContent("Run", listOf(MarkRange(0, 3, Mark.Link(href = "javascript:alert(1)")))))
+        val copied = ClipContents("Run", "<p>Run</p>")
+
+        val fragment = pastedFragment(contents = copied, remembered = copied to Fragment(listOf(linked)), fonts = emptySet(), linkSchemes = LinkSchemes.Default)
+
+        assertEquals(Fragment(listOf(Paragraph(BlockId(1), InlineContent("Run")))), fragment)
     }
 
     @Test

@@ -108,6 +108,15 @@ class SkrivaProtobufTest {
     }
 
     @Test
+    fun `GIVEN links with any scheme WHEN written and read back THEN every link is kept`() {
+        val links = listOf("javascript:alert(1)", "notes://1", "ftp://skriva.dev").map { Mark.Link(it) }
+        val content = InlineContent("abc", links.mapIndexed { index, link -> MarkRange(index, index + 1, link) })
+        val document = Document(listOf(Paragraph(BlockId(1), content)))
+
+        assertEquals(document, SkrivaProtobuf.read(SkrivaProtobuf.write(document)))
+    }
+
+    @Test
     fun `GIVEN a link with no rel WHEN written THEN its default target is left out and the missing rel is kept`() {
         val link = Mark.Link("u", rel = null)
         val document = Document(listOf(Paragraph(BlockId(1), InlineContent("a", listOf(MarkRange(0, 1, link))))))
