@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-Changes in `skriva-core`, `skriva-editor` and `skriva-image`.
+Changes in `skriva-core`, `skriva-editor`, `skriva-image` and `skriva-tiptap`.
 
 - Images can be pasted from other apps and from the keyboard, like Gboard's clipboard and GIF suggestions
 - Pasted images are passed to `onImagePicked`, like picked photos
@@ -11,6 +11,7 @@ Changes in `skriva-core`, `skriva-editor` and `skriva-image`.
 - Headings and paragraphs with a named style keep their style when you press Enter at the start or in the middle, so only Enter at the end starts a plain paragraph
 - An image, divider or custom block added on an empty line takes that line's place when text follows it
 - Anything pasted or inserted at the top of the document shows there and pushes the text below it down, instead of landing out of view
+- Tiptap mentions and emoji are read as their text, like `@Ann` or `:wave:`, and stay in their paragraph instead of splitting it. Writing back gives plain text, so a mention's id isn't kept
 
 ## 0.1.1
 
