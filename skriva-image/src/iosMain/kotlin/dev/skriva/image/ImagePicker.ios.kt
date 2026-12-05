@@ -24,9 +24,15 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionaryGetValue
+import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFDictionarySetValue
 import platform.CoreFoundation.CFNumberCreate
+import platform.CoreFoundation.CFNumberGetValue
+import platform.CoreFoundation.CFNumberRef
 import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFRetain
+import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFNumberIntType
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
@@ -35,6 +41,7 @@ import platform.CoreGraphics.CGImageGetHeight
 import platform.CoreGraphics.CGImageGetWidth
 import platform.CoreGraphics.CGImageRef
 import platform.CoreGraphics.CGImageRelease
+import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
@@ -45,8 +52,14 @@ import platform.Foundation.NSUUID
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToURL
+import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
 import platform.ImageIO.CGImageSourceCreateWithData
+import platform.ImageIO.CGImageSourceGetType
+import platform.ImageIO.CGImageSourceRef
+import platform.ImageIO.kCGImagePropertyOrientation
+import platform.ImageIO.kCGImagePropertyPixelHeight
+import platform.ImageIO.kCGImagePropertyPixelWidth
 import platform.ImageIO.kCGImageSourceCreateThumbnailFromImageAlways
 import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
 import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
@@ -106,36 +119,63 @@ private suspend fun converted(provider: NSItemProvider): PickedImage? {
     val data = suspendCancellableCoroutine<NSData?> { continuation ->
         provider.loadDataRepresentationForTypeIdentifier("public.image") { data, _ -> continuation.resume(data) }
     } ?: return null
-    return withContext(Dispatchers.Default) { uprightJpeg(data) }
+    return withContext(Dispatchers.Default) { pickedImage(data) }
 }
 
 @Composable
 internal actual fun rememberPastedImageConverter(): suspend (SkrivaPastedContent) -> PickedImage? = remember {
-    { content -> content.bytes()?.takeIf { it.isNotEmpty() }?.let { bytes -> withContext(Dispatchers.Default) { uprightJpeg(bytes.toNSData()) } } }
+    { content -> content.bytes()?.takeIf { it.isNotEmpty() }?.let { bytes -> withContext(Dispatchers.Default) { pickedImage(bytes.toNSData()) } } }
 }
 
-internal fun uprightJpeg(data: NSData, maxSide: Int = 4096): PickedImage? {
-    val upright = uprightImage(data, maxSide) ?: return null
-    val width = CGImageGetWidth(upright).toInt()
-    val height = CGImageGetHeight(upright).toInt()
-    val jpeg = UIImageJPEGRepresentation(UIImage.imageWithCGImage(upright), 0.9)
-    CGImageRelease(upright)
-    if (jpeg == null) return null
-    val folder = NSURL.fileURLWithPath(NSTemporaryDirectory()).URLByAppendingPathComponent("skriva-images", isDirectory = true) ?: return null
-    NSFileManager.defaultManager.createDirectoryAtURL(folder, withIntermediateDirectories = true, attributes = null, error = null)
-    val file = folder.URLByAppendingPathComponent("${NSUUID().UUIDString}.jpg") ?: return null
-    if (!jpeg.writeToURL(file, atomically = true)) return null
-    val uri = file.absoluteString ?: return null
-    return PickedImage(uri, "image/jpeg", width, height) {
-        withContext(Dispatchers.Default) { NSData.dataWithContentsOfURL(file)?.toByteArray() ?: ByteArray(0) }
-    }
-}
-
-private fun uprightImage(data: NSData, maxSide: Int): CGImageRef? {
+internal fun pickedImage(data: NSData, maxSide: Int = 4096): PickedImage? {
     val bytes: CFDataRef = CFBridgingRetain(data)?.reinterpret() ?: return null
     val source = CGImageSourceCreateWithData(bytes, null)
     CFRelease(bytes)
     if (source == null) return null
+    val kept = keptFormats[CGImageSourceGetType(source)?.let { CFBridgingRelease(CFRetain(it)) as? String }]
+    val picked = if (kept != null) original(data, source, kept) else uprightJpeg(source, maxSide)
+    CFRelease(source)
+    return picked
+}
+
+private class KeptFormat(val mimeType: String, val extension: String)
+
+private val keptFormats = mapOf(
+    "public.jpeg" to KeptFormat("image/jpeg", "jpg"),
+    "public.png" to KeptFormat("image/png", "png"),
+    "com.compuserve.gif" to KeptFormat("image/gif", "gif"),
+    "org.webmproject.webp" to KeptFormat("image/webp", "webp"),
+)
+
+private fun original(data: NSData, source: CGImageSourceRef, format: KeptFormat): PickedImage? {
+    val properties = CGImageSourceCopyPropertiesAtIndex(source, 0u, null) ?: return null
+    val width = properties.int(kCGImagePropertyPixelWidth)
+    val height = properties.int(kCGImagePropertyPixelHeight)
+    val turned = properties.int(kCGImagePropertyOrientation)?.let { it in turnedOrientations } == true
+    CFRelease(properties)
+    if (width == null || height == null) return null
+    val file = saved(data, format.extension) ?: return null
+    return picked(file, format.mimeType, if (turned) height else width, if (turned) width else height)
+}
+
+private val turnedOrientations = 5..8
+
+private fun CFDictionaryRef.int(key: CFStringRef?): Int? {
+    val number: CFNumberRef = CFDictionaryGetValue(this, key)?.reinterpret() ?: return null
+    return memScoped { alloc<IntVar>().also { CFNumberGetValue(number, kCFNumberIntType, it.ptr) }.value }
+}
+
+private fun uprightJpeg(source: CGImageSourceRef, maxSide: Int): PickedImage? {
+    val upright = uprightImage(source, maxSide) ?: return null
+    val width = CGImageGetWidth(upright).toInt()
+    val height = CGImageGetHeight(upright).toInt()
+    val jpeg = UIImageJPEGRepresentation(UIImage.imageWithCGImage(upright), 0.9)
+    CGImageRelease(upright)
+    val file = jpeg?.let { saved(it, "jpg") } ?: return null
+    return picked(file, "image/jpeg", width, height)
+}
+
+private fun uprightImage(source: CGImageSourceRef, maxSide: Int): CGImageRef? {
     val size = memScoped { CFNumberCreate(null, kCFNumberIntType, alloc<IntVar>().apply { value = maxSide }.ptr) }
     val options = CFDictionaryCreateMutable(null, 3, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
     CFDictionarySetValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
@@ -144,14 +184,27 @@ private fun uprightImage(data: NSData, maxSide: Int): CGImageRef? {
     val image = CGImageSourceCreateThumbnailAtIndex(source, 0u, options)
     CFRelease(size)
     CFRelease(options)
-    CFRelease(source)
     return image
 }
 
-@OptIn(BetaInteropApi::class)
-private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+private fun saved(data: NSData, extension: String): NSURL? {
+    val folder = NSURL.fileURLWithPath(NSTemporaryDirectory()).URLByAppendingPathComponent("skriva-images", isDirectory = true) ?: return null
+    NSFileManager.defaultManager.createDirectoryAtURL(folder, withIntermediateDirectories = true, attributes = null, error = null)
+    val file = folder.URLByAppendingPathComponent("${NSUUID().UUIDString}.$extension") ?: return null
+    return file.takeIf { data.writeToURL(it, atomically = true) }
+}
 
-private fun NSData.toByteArray(): ByteArray {
+private fun picked(file: NSURL, mimeType: String, width: Int, height: Int): PickedImage? {
+    val uri = file.absoluteString ?: return null
+    return PickedImage(uri, mimeType, width, height) {
+        withContext(Dispatchers.Default) { NSData.dataWithContentsOfURL(file)?.toByteArray() ?: ByteArray(0) }
+    }
+}
+
+@OptIn(BetaInteropApi::class)
+internal fun ByteArray.toNSData(): NSData = if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+
+internal fun NSData.toByteArray(): ByteArray {
     val array = ByteArray(length.toInt())
     if (array.isNotEmpty()) array.usePinned { memcpy(it.addressOf(0), bytes, length) }
     return array
