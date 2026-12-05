@@ -160,7 +160,7 @@ class SkrivaTiptapTest {
     }
 
     @Test
-    fun `GIVEN hard breaks and inline nodes WHEN read THEN each line becomes its own block and inline nodes sit between them`() {
+    fun `GIVEN hard breaks and inline images WHEN read THEN each line becomes its own block and images sit between them`() {
         val json = """{"type":"doc","content":[""" +
             """{"type":"paragraph","content":[{"type":"text","text":"a"},{"type":"hardBreak"},{"type":"hardBreak"},{"type":"text","text":"b"},{"type":"hardBreak"}]},""" +
             """{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"c"},{"type":"hardBreak"},{"type":"text","text":"d"}]},""" +
@@ -178,6 +178,30 @@ class SkrivaTiptapTest {
                 CustomBlock(BlockId(7), "image", mapOf("src" to "a.png")),
                 Paragraph(BlockId(8), InlineContent("After")),
                 CodeBlock(BlockId(9), InlineContent("x\ny")),
+            ),
+        )
+        assertEquals(expected, SkrivaTiptap.read(json))
+    }
+
+    @Test
+    fun `GIVEN mentions and emoji in a paragraph WHEN read THEN they become their text in that paragraph`() {
+        val json = """{"type":"doc","content":[""" +
+            """{"type":"paragraph","content":[{"type":"text","text":"Hi "},""" +
+            """{"type":"mention","attrs":{"id":"ann-1","label":"Ann","mentionSuggestionChar":"@"}},""" +
+            """{"type":"text","text":", see you "},{"type":"emoji","attrs":{"name":"wave"}}]},""" +
+            """{"type":"heading","attrs":{"level":2},"content":[""" +
+            """{"type":"mention","marks":[{"type":"bold"}],"attrs":{"id":"release","label":null,"mentionSuggestionChar":"#"}},""" +
+            """{"type":"text","text":" notes"}]},""" +
+            """{"type":"paragraph","content":[{"type":"mention","attrs":{"id":null,"label":null}},{"type":"emoji","attrs":{"name":null}},""" +
+            """{"type":"text","text":"!"}]},""" +
+            """{"type":"callout","content":[{"type":"mention","attrs":{"id":"ann-1","label":"Ann"}}]}]}"""
+
+        val expected = Document(
+            listOf(
+                Paragraph(BlockId(1), InlineContent("Hi @Ann, see you :wave:")),
+                Heading(BlockId(2), 2, InlineContent("#release notes", listOf(MarkRange(0, 8, Mark.Bold)))),
+                Paragraph(BlockId(3), InlineContent("!")),
+                Paragraph(BlockId(4), InlineContent("@Ann")),
             ),
         )
         assertEquals(expected, SkrivaTiptap.read(json))

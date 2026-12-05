@@ -61,7 +61,7 @@ internal class TiptapReader {
             "text" -> lines(listOf(node)) { id, inline -> Paragraph(id, inline) }
             "hardBreak" -> emptyList()
             else -> when {
-                content.any { it.type == "text" || it.type == "hardBreak" } -> lines(content) { id, inline -> Paragraph(id, inline) }
+                content.any { it.type == "text" || it.type == "hardBreak" || it.type in inlineText } -> lines(content) { id, inline -> Paragraph(id, inline) }
                 content.isNotEmpty() -> blocks(content)
                 else -> listOf(CustomBlock(id(), node.type, attrs.strings()))
             }
@@ -74,7 +74,8 @@ internal class TiptapReader {
         var afterBreak = false
         content.forEach { node ->
             when (node.type) {
-                "text" -> line.append(node)
+                "text" -> line.append(node.text, node.marks)
+                in inlineText -> line.append(inlineText.getValue(node.type)(node.attrs), node.marks)
                 "hardBreak" -> {
                     blocks += make(id(), line.content())
                     line = Line()
@@ -115,16 +116,20 @@ private class Line {
 
     val isNotEmpty: Boolean get() = text.isNotEmpty()
 
-    fun append(node: TiptapNode) {
-        val added = node.text.orEmpty()
-        if (added.isEmpty()) return
+    fun append(added: String?, marks: List<TiptapMark>?) {
+        if (added.isNullOrEmpty()) return
         val start = text.length
         text.append(added)
-        marksOf(node.marks.orEmpty()).forEach { ranges += MarkRange(start, text.length, it) }
+        marksOf(marks.orEmpty()).forEach { ranges += MarkRange(start, text.length, it) }
     }
 
     fun content(): InlineContent = ranges.fold(InlineContent(text.toString())) { content, range -> content.addMark(range.start, range.end, range.mark) }
 }
+
+private val inlineText: Map<String, (JsonObject?) -> String?> = mapOf(
+    "mention" to { attrs -> (attrs.string("label") ?: attrs.string("id"))?.let { (attrs.string("mentionSuggestionChar") ?: "@") + it } },
+    "emoji" to { attrs -> attrs.string("name")?.let { ":$it:" } },
+)
 
 private fun marksOf(marks: List<TiptapMark>): List<Mark> {
     val result = mutableListOf<Mark>()
