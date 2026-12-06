@@ -35,13 +35,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import dev.skriva.core.LinkSchemes
 import dev.skriva.core.insertLink
 import dev.skriva.core.link
 import dev.skriva.core.setLink
-import dev.skriva.html.SkrivaHtml
 
 @Composable
-internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, onDismiss: () -> Unit) {
+internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, linkSchemes: Set<String>?, onDismiss: () -> Unit) {
     val value = remember { state.value }
     val selected = value.anchor != null || !value.selection.collapsed
     val existing = if (selected) value.link else null
@@ -72,9 +72,9 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, 
                         onDismiss()
                     }
                 }
-                DialogAction(labels.cancel, onClick = onDismiss)
+                DialogAction(label = labels.cancel, onClick = onDismiss)
                 val href = withScheme(address.trim())
-                DialogAction(labels.apply, enabled = address.isNotBlank() && SkrivaHtml.isSafeLink(href)) {
+                DialogAction(label = labels.apply, enabled = address.isNotBlank() && LinkSchemes.allows(schemes = linkSchemes, href = href)) {
                     state.edit { if (selected) it.setLink(href) else it.insertLink(text.ifBlank { address.trim() }, href) }
                     onDismiss()
                 }
@@ -120,7 +120,9 @@ private fun DialogAction(label: String, enabled: Boolean = true, onClick: () -> 
 }
 
 internal fun withScheme(address: String): String =
-    if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(address)) address else "https://$address"
+    if (LinkSchemes.schemeOf(address) != null || RelativeStarts.any { address.startsWith(it) }) address else "https://$address"
+
+private val RelativeStarts = listOf("/", "#", "?", "./", "../")
 
 private val DialogShape = RoundedCornerShape(16.dp)
 private val FieldShape = RoundedCornerShape(8.dp)

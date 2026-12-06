@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import dev.skriva.core.LinkSchemes
 import dev.skriva.core.TextAlign as BlockAlign
 
 @Immutable
@@ -21,7 +22,10 @@ internal data class SkrivaEditorStyle(
     val fonts: List<SkrivaFont>,
     val spacing: SkrivaSpacing,
     val textStyles: Map<String, TextStyle>,
+    val linkSchemes: Set<String>?,
 ) {
+    fun opens(href: String): Boolean = LinkSchemes.allows(schemes = linkSchemes, href = href)
+
     fun heading(level: Int): TextStyle = typography.heading(level).merge(TextStyle(color = text.color))
 
     fun paragraph(style: String?): TextStyle = style?.let(textStyles::get)?.let(text::merge) ?: text
@@ -43,6 +47,7 @@ internal fun SkrivaConfig.editorStyle(colors: SkrivaEditorColors, typography: Sk
     fonts = fonts,
     spacing = spacing,
     textStyles = textStyles.associate { it.key to it.style },
+    linkSchemes = linkSchemes,
 )
 
 internal fun TextStyle.aligned(align: BlockAlign?): TextStyle = when (align) {

@@ -77,6 +77,15 @@ class SkrivaJsonTest {
     }
 
     @Test
+    fun `GIVEN links with any scheme WHEN written and read back THEN every link is kept`() {
+        val links = listOf("javascript:alert(1)", "notes://1", "ftp://skriva.dev").map { Mark.Link(it) }
+        val content = InlineContent("abc", links.mapIndexed { index, link -> MarkRange(index, index + 1, link) })
+        val document = Document(listOf(Paragraph(BlockId(1), content)))
+
+        assertEquals(document, SkrivaJson.read(SkrivaJson.write(document)))
+    }
+
+    @Test
     fun `GIVEN paragraphs WHEN written THEN only what they use is written`() {
         val content = InlineContent("Hi there", listOf(MarkRange(0, 2, Mark.Bold), MarkRange(3, 8, Mark.Link("https://skriva.dev"))))
         val document = Document(listOf(Paragraph(BlockId(1), content), Paragraph(BlockId(2))))

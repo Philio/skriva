@@ -81,6 +81,22 @@ class HtmlReaderTest {
     }
 
     @Test
+    fun `GIVEN link schemes WHEN links are read THEN only links with those schemes or none keep their link`() {
+        val html = """<p><a href="notes://1">a</a> <a href="https://skriva.dev">b</a> <a href="/docs">c</a></p>"""
+
+        val paragraph = SkrivaHtml.read(html = html, linkSchemes = setOf("notes")).blocks.single() as Paragraph
+
+        assertEquals(listOf("notes://1", "/docs"), paragraph.content.marks.map { (it.mark as Mark.Link).href })
+    }
+
+    @Test
+    fun `GIVEN link schemes turned off WHEN a link with any scheme is read THEN it keeps its link`() {
+        val paragraph = SkrivaHtml.read(html = """<p><a href="notes://1">a</a></p>""", linkSchemes = null).blocks.single() as Paragraph
+
+        assertEquals(listOf("notes://1"), paragraph.content.marks.map { (it.mark as Mark.Link).href })
+    }
+
+    @Test
     fun `GIVEN a link whose scheme is split by a tab WHEN read THEN the link is dropped`() {
         val paragraph = SkrivaHtml.read("""<p><a href="java&#9;script:alert(1)">click</a></p>""").blocks.single() as Paragraph
 

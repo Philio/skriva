@@ -156,6 +156,26 @@ class SkrivaActionsTest {
     }
 
     @Test
+    fun GIVEN_a_selected_word_WHEN_a_relative_link_is_added_THEN_it_is_kept_as_typed() = runComposeUiTest {
+        val state = actionsShowing(selectedHello)
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("/docs")
+        onNodeWithText("Apply").performClick()
+
+        runOnIdle { assertEquals("/docs", state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_addresses_WHEN_a_scheme_is_added_THEN_only_hostnames_get_https() {
+        val relative = listOf("/docs", "//skriva.dev/docs", "#top", "?page=2", "./docs", "../docs")
+
+        assertEquals(relative, relative.map { withScheme(it) })
+        assertEquals(listOf("https://skriva.dev", "notes://1"), listOf("skriva.dev", "notes://1").map { withScheme(it) })
+    }
+
+    @Test
     fun GIVEN_a_selected_word_WHEN_a_javascript_link_is_typed_THEN_it_cannot_be_applied() = runComposeUiTest {
         val state = actionsShowing(selectedHello)
 
@@ -165,6 +185,78 @@ class SkrivaActionsTest {
 
         onNodeWithText("Apply").assertIsNotEnabled().performClick()
         runOnIdle { assertNull(state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_link_schemes_WHEN_a_link_with_one_of_them_is_typed_THEN_it_can_be_applied() = runComposeUiTest {
+        val state = actionsShowing(value = selectedHello, config = TestConfig.copy(linkSchemes = setOf("https", "notes")))
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("Notes://1")
+        onNodeWithText("Apply").performClick()
+
+        runOnIdle { assertEquals("Notes://1", state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_link_schemes_WHEN_a_link_with_another_scheme_is_typed_THEN_it_cannot_be_applied() = runComposeUiTest {
+        val state = actionsShowing(value = selectedHello, config = TestConfig.copy(linkSchemes = setOf("https")))
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("mailto:hello@skriva.dev")
+
+        onNodeWithText("Apply").assertIsNotEnabled().performClick()
+        runOnIdle { assertNull(state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_the_default_link_schemes_WHEN_an_FTP_link_is_typed_THEN_it_cannot_be_applied() = runComposeUiTest {
+        val state = actionsShowing(value = selectedHello)
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("ftp://skriva.dev")
+
+        onNodeWithText("Apply").assertIsNotEnabled().performClick()
+        runOnIdle { assertNull(state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_link_schemes_turned_off_WHEN_a_link_with_any_scheme_is_typed_THEN_it_can_be_applied() = runComposeUiTest {
+        val state = actionsShowing(value = selectedHello, config = TestConfig.copy(linkSchemes = null))
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("notes://1")
+        onNodeWithText("Apply").performClick()
+
+        runOnIdle { assertEquals("notes://1", state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_no_link_schemes_allowed_WHEN_a_web_address_is_typed_THEN_it_cannot_be_applied() = runComposeUiTest {
+        val state = actionsShowing(value = selectedHello, config = TestConfig.copy(linkSchemes = emptySet()))
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("skriva.dev")
+
+        onNodeWithText("Apply").assertIsNotEnabled().performClick()
+        runOnIdle { assertNull(state.value.link) }
+    }
+
+    @Test
+    fun GIVEN_no_link_schemes_allowed_WHEN_a_relative_link_is_typed_THEN_it_can_be_applied() = runComposeUiTest {
+        val state = actionsShowing(value = selectedHello, config = TestConfig.copy(linkSchemes = emptySet()))
+
+        onNodeWithContentDescription("Insert").performClick()
+        onNodeWithText("Link").performClick()
+        field("Link").performTextInput("#top")
+        onNodeWithText("Apply").performClick()
+
+        runOnIdle { assertEquals("#top", state.value.link) }
     }
 
     @Test

@@ -231,6 +231,15 @@ class SkrivaTiptapTest {
     }
 
     @Test
+    fun `GIVEN links with any scheme WHEN written and read back THEN every link is kept`() {
+        val links = listOf("javascript:alert(1)", "notes://1", "ftp://skriva.dev").map { Mark.Link(it) }
+        val content = InlineContent("abc", links.mapIndexed { index, link -> MarkRange(index, index + 1, link) })
+        val document = Document(listOf(Paragraph(BlockId(1), content)))
+
+        assertEquals(document, SkrivaTiptap.read(SkrivaTiptap.write(document)))
+    }
+
+    @Test
     fun `GIVEN text that is not TipTap JSON WHEN read THEN it fails with a serialization error`() {
         assertFailsWith<SerializationException> { SkrivaTiptap.read("not json") }
         assertFailsWith<SerializationException> { SkrivaTiptap.read("""{"content":[]}""") }

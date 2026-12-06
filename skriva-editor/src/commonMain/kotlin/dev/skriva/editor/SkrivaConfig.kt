@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.skriva.core.LinkSchemes
 
 @Immutable
 data class SkrivaConfig(
@@ -18,6 +19,7 @@ data class SkrivaConfig(
     val spacing: SkrivaSpacing = SkrivaSpacing(),
     val textStyles: List<SkrivaTextStyle> = emptyList(),
     val extensions: List<SkrivaExtension> = emptyList(),
+    val linkSchemes: Set<String>? = LinkSchemes.Default,
 ) {
     companion object {
         val DefaultPalette: List<String> = listOf(

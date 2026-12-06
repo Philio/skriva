@@ -86,6 +86,87 @@ class ReadOnlyBlocksTest {
     }
 
     @Test
+    fun GIVEN_link_schemes_WHEN_links_are_tapped_read_only_THEN_only_links_with_those_schemes_open() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        val blocked = Paragraph(BlockId(1), InlineContent("Blocked", listOf(MarkRange(0, 7, Mark.Link(" javascript:alert(1)")))))
+        val allowed = Paragraph(BlockId(2), InlineContent("Allowed", listOf(MarkRange(0, 7, Mark.Link("HTTPS://skriva.dev")))))
+        show(document = Document(listOf(blocked, allowed)), config = SkrivaConfig(linkSchemes = setOf("https")), uriHandler = handler)
+
+        onAllNodesWithText("Blocked").onFirst().performTouchInput { click(centerLeft + Offset(20f, 0f)) }
+        onAllNodesWithText("Allowed").onFirst().performTouchInput { click(centerLeft + Offset(20f, 0f)) }
+
+        runOnIdle { assertEquals(listOf("HTTPS://skriva.dev"), opened) }
+    }
+
+    @Test
+    fun GIVEN_the_default_link_schemes_WHEN_links_are_tapped_read_only_THEN_a_javascript_link_does_not_open_and_a_phone_link_does() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        val script = Paragraph(BlockId(1), InlineContent("Script", listOf(MarkRange(0, 6, Mark.Link("javascript:alert(1)")))))
+        val phone = Paragraph(BlockId(2), InlineContent("Phone", listOf(MarkRange(0, 5, Mark.Link("tel:+441234567890")))))
+        show(document = Document(listOf(script, phone)), uriHandler = handler)
+
+        onAllNodesWithText("Script").onFirst().performTouchInput { click(centerLeft + Offset(20f, 0f)) }
+        onAllNodesWithText("Phone").onFirst().performTouchInput { click(centerLeft + Offset(20f, 0f)) }
+
+        runOnIdle { assertEquals(listOf("tel:+441234567890"), opened) }
+    }
+
+    @Test
+    fun GIVEN_link_schemes_WHEN_a_link_without_a_scheme_is_tapped_read_only_THEN_it_opens() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        val linked = Paragraph(BlockId(1), InlineContent("Docs", listOf(MarkRange(0, 4, Mark.Link("/docs")))))
+        show(document = Document(listOf(linked)), config = SkrivaConfig(linkSchemes = setOf("https")), uriHandler = handler)
+
+        onAllNodesWithText("Docs").onFirst().performTouchInput { click(centerLeft + Offset(20f, 0f)) }
+
+        runOnIdle { assertEquals(listOf("/docs"), opened) }
+    }
+
+    @Test
+    fun GIVEN_link_schemes_turned_off_WHEN_a_link_with_any_scheme_is_tapped_read_only_THEN_it_opens() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        val linked = Paragraph(BlockId(1), InlineContent("Note", listOf(MarkRange(0, 4, Mark.Link("notes://1")))))
+        show(document = Document(listOf(linked)), config = SkrivaConfig(linkSchemes = null), uriHandler = handler)
+
+        onAllNodesWithText("Note").onFirst().performTouchInput { click(centerLeft + Offset(20f, 0f)) }
+
+        runOnIdle { assertEquals(listOf("notes://1"), opened) }
+    }
+
+    @Test
+    fun GIVEN_a_link_whose_scheme_is_not_allowed_WHEN_drawn_THEN_it_looks_like_plain_text_when_read_only_and_like_a_link_when_editable() {
+        val style = SkrivaConfig(linkSchemes = setOf("https")).editorStyle(TestEditorColors, SkrivaTypography.Default)
+        val content = InlineContent("Run", listOf(MarkRange(0, 3, Mark.Link("file:///etc/hosts"))))
+
+        val readOnly = content.annotated(style = style, composition = null, links = true)
+        val editable = content.annotated(style = style, composition = null, links = false)
+
+        assertTrue(readOnly.getLinkAnnotations(0, 3).isEmpty())
+        assertTrue(readOnly.spanStyles.isEmpty())
+        assertEquals(TestEditorColors.linkColor, editable.spanStyles.single().item.color)
+    }
+
+    @Test
     fun GIVEN_a_ticked_task_WHEN_shown_read_only_THEN_it_shows_ticked_and_cannot_be_toggled() = runComposeUiTest {
         val task = TaskItem(BlockId(2), listOf(Paragraph(BlockId(3), InlineContent("Done"))), checked = true)
         show(Document(listOf(TaskList(BlockId(1), listOf(task)))))

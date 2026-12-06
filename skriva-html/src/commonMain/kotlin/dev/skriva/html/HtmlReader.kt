@@ -172,7 +172,7 @@ internal class HtmlReader(fonts: Set<String>, rules: List<HtmlBlockRule>, privat
             "u", "ins" -> copy(underline = true)
             "s", "strike", "del" -> copy(strike = true)
             "code", "kbd", "samp", "tt" -> copy(code = true)
-            "a" -> copy(link = safeHref(element.attr("href")) ?: link)
+            "a" -> copy(link = hrefOf(element.attr("href")) ?: link)
             "mark" -> copy(background = "#ffff00")
             "font" -> copy(
                 color = element.attr("color").takeIf { it.isNotEmpty() }?.let(::cssColour) ?: color,
@@ -205,7 +205,7 @@ internal class HtmlReader(fonts: Set<String>, rules: List<HtmlBlockRule>, privat
             (name to value).takeIf { name.isNotEmpty() && value.isNotEmpty() }
         }.toMap()
 
-    private fun safeHref(href: String): String? = href.trim().takeIf { it.isNotEmpty() && SkrivaHtml.isSafeLink(it) }
+    private fun hrefOf(href: String): String? = href.trim().takeIf { it.isNotEmpty() }
 
     private data class Kind(val level: Int?, val align: TextAlign?, val style: String? = null)
 
