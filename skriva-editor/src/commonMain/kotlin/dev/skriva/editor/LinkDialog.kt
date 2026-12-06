@@ -119,12 +119,8 @@ private fun DialogAction(label: String, enabled: Boolean = true, onClick: () -> 
     )
 }
 
-internal fun withScheme(address: String): String = when {
-    LinkSchemes.schemeOf(address) != null -> address
-    address.startsWith("//") -> "https:$address"
-    RelativeStarts.any { address.startsWith(it) } -> address
-    else -> "https://$address"
-}
+internal fun withScheme(address: String): String =
+    if (LinkSchemes.schemeOf(address) != null || RelativeStarts.any { address.startsWith(it) }) address else "https://$address"
 
 private val RelativeStarts = listOf("/", "#", "?", "./", "../")
 

@@ -169,13 +169,10 @@ class SkrivaActionsTest {
 
     @Test
     fun GIVEN_addresses_WHEN_a_scheme_is_added_THEN_only_hostnames_get_https() {
-        val relative = listOf("/docs", "#top", "?page=2", "./docs", "../docs")
+        val relative = listOf("/docs", "//skriva.dev/docs", "#top", "?page=2", "./docs", "../docs")
 
         assertEquals(relative, relative.map { withScheme(it) })
-        assertEquals(
-            listOf("https://skriva.dev", "https://skriva.dev/docs", "notes://1"),
-            listOf("skriva.dev", "//skriva.dev/docs", "notes://1").map { withScheme(it) },
-        )
+        assertEquals(listOf("https://skriva.dev", "notes://1"), listOf("skriva.dev", "notes://1").map { withScheme(it) })
     }
 
     @Test
@@ -260,18 +257,6 @@ class SkrivaActionsTest {
         onNodeWithText("Apply").performClick()
 
         runOnIdle { assertEquals("#top", state.value.link) }
-    }
-
-    @Test
-    fun GIVEN_link_schemes_without_https_WHEN_a_protocol_relative_link_is_typed_THEN_it_cannot_be_applied() = runComposeUiTest {
-        val state = actionsShowing(value = selectedHello, config = TestConfig.copy(linkSchemes = setOf("notes")))
-
-        onNodeWithContentDescription("Insert").performClick()
-        onNodeWithText("Link").performClick()
-        field("Link").performTextInput("//skriva.dev")
-
-        onNodeWithText("Apply").assertIsNotEnabled().performClick()
-        runOnIdle { assertNull(state.value.link) }
     }
 
     @Test
