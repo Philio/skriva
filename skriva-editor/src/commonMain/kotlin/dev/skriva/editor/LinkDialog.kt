@@ -119,7 +119,14 @@ private fun DialogAction(label: String, enabled: Boolean = true, onClick: () -> 
     )
 }
 
-internal fun withScheme(address: String): String = if (LinkSchemes.schemeOf(address) != null) address else "https://$address"
+internal fun withScheme(address: String): String = when {
+    LinkSchemes.schemeOf(address) != null -> address
+    address.startsWith("//") -> "https:$address"
+    RelativeStarts.any { address.startsWith(it) } -> address
+    else -> "https://$address"
+}
+
+private val RelativeStarts = listOf("/", "#", "?", "./", "../")
 
 private val DialogShape = RoundedCornerShape(16.dp)
 private val FieldShape = RoundedCornerShape(8.dp)
