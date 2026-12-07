@@ -10,8 +10,13 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
 import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
+import platform.Foundation.writeToFile
 import platform.UIKit.UIPasteboard
+import platform.posix.memcpy
 
 private val PasteboardTypes = mapOf(
     "public.utf8-plain-text" to "text/plain",
@@ -41,6 +46,16 @@ private class PasteboardClipboard(private val pasteboard: UIPasteboard) : Clipbo
     @Deprecated("Skriva reads the test pasteboard directly")
     override val nativeClipboard: NativeClipboard
         get() = pasteboard
+}
+
+actual fun newTestFile(): String = NSTemporaryDirectory().trimEnd('/') + "/skriva-test-" + NSUUID().UUIDString
+
+actual fun testFileBytes(path: String): ByteArray? = NSData.dataWithContentsOfFile(path)?.let { data ->
+    ByteArray(data.length.toInt()).apply { if (isNotEmpty()) usePinned { memcpy(it.addressOf(0), data.bytes, data.length) } }
+}
+
+actual fun writeTestFile(path: String, bytes: ByteArray) {
+    check(bytes.toNSData().writeToFile(path, atomically = true))
 }
 
 private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }

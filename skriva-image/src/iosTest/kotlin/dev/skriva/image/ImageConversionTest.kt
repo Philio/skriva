@@ -23,6 +23,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.NSData
+import platform.Foundation.NSURL
 import platform.ImageIO.CGImageDestinationAddImage
 import platform.ImageIO.CGImageDestinationCreateWithData
 import platform.ImageIO.CGImageDestinationFinalize
@@ -35,6 +36,7 @@ import platform.UIKit.UIRectFill
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -44,7 +46,7 @@ class ImageConversionTest {
     fun GIVEN_a_JPEG_stored_sideways_WHEN_picked_THEN_the_file_is_kept_with_its_sides_swapped() = runBlocking {
         val photo = encoded(type = "public.jpeg", frames = listOf(drawn(width = 40.0, height = 20.0)), orientation = 6)
 
-        val picked = pickedImage(photo)!!
+        val picked = pickedImage(fileOf(photo))!!
 
         assertEquals("image/jpeg", picked.mimeType)
         assertEquals(20 to 40, picked.width to picked.height)
@@ -55,7 +57,7 @@ class ImageConversionTest {
     fun GIVEN_a_transparent_PNG_WHEN_picked_THEN_the_file_is_kept_as_a_PNG() = runBlocking {
         val image = encoded(type = "public.png", frames = listOf(drawn(width = 40.0, height = 20.0, filled = 0.5)))
 
-        val picked = pickedImage(image)!!
+        val picked = pickedImage(fileOf(image))!!
 
         assertEquals("image/png", picked.mimeType)
         assertEquals(40 to 20, picked.width to picked.height)
@@ -68,7 +70,7 @@ class ImageConversionTest {
         val frames = listOf(drawn(width = 40.0, height = 20.0), drawn(width = 40.0, height = 20.0, colour = UIColor.blueColor))
         val animation = encoded(type = "com.compuserve.gif", frames = frames)
 
-        val picked = pickedImage(animation)!!
+        val picked = pickedImage(fileOf(animation))!!
 
         assertEquals("image/gif", picked.mimeType)
         assertEquals(40 to 20, picked.width to picked.height)
@@ -77,7 +79,7 @@ class ImageConversionTest {
 
     @Test
     fun GIVEN_a_WebP_image_WHEN_picked_THEN_the_file_is_kept() = runBlocking {
-        val picked = pickedImage(redWebp.toNSData())!!
+        val picked = pickedImage(fileOf(redWebp.toNSData()))!!
 
         assertEquals("image/webp", picked.mimeType)
         assertEquals(4 to 2, picked.width to picked.height)
@@ -85,24 +87,31 @@ class ImageConversionTest {
     }
 
     @Test
-    fun GIVEN_a_PNG_cut_in_half_WHEN_picked_THEN_nothing_is_picked() {
-        val image = encoded(type = "public.png", frames = listOf(drawn(width = 40.0, height = 20.0, filled = 0.5))).toByteArray()
+    fun GIVEN_a_kept_PNG_WHEN_picked_THEN_its_file_is_moved_into_place_rather_than_copied() {
+        val file = fileOf(encoded(type = "public.png", frames = listOf(drawn(width = 40.0, height = 20.0))))
 
-        val picked = pickedImage(image.copyOf(image.size / 2).toNSData())
+        val picked = pickedImage(file)!!
 
-        assertNull(picked)
+        assertFalse(testFileExists(file.path!!))
+        assertTrue(testFileExists(NSURL.URLWithString(picked.uri)!!.path!!))
     }
 
     @Test
-    fun GIVEN_no_bytes_WHEN_turned_into_data_THEN_the_data_is_empty() {
-        assertEquals(0uL, ByteArray(0).toNSData().length)
+    fun GIVEN_a_PNG_cut_in_half_WHEN_picked_THEN_nothing_is_picked_and_its_file_is_removed() {
+        val image = encoded(type = "public.png", frames = listOf(drawn(width = 40.0, height = 20.0, filled = 0.5))).toByteArray()
+        val file = fileOf(image.copyOf(image.size / 2).toNSData())
+
+        val picked = pickedImage(file)
+
+        assertNull(picked)
+        assertFalse(testFileExists(file.path!!))
     }
 
     @Test
     fun GIVEN_a_HEIC_photo_stored_sideways_WHEN_picked_THEN_it_becomes_an_upright_JPEG_with_its_sides_swapped() = runBlocking {
         val photo = encoded(type = "public.heic", frames = listOf(drawn(width = 40.0, height = 20.0)), orientation = 6)
 
-        val picked = pickedImage(photo)!!
+        val picked = pickedImage(fileOf(photo))!!
 
         assertEquals("image/jpeg", picked.mimeType)
         assertEquals(20 to 40, picked.width to picked.height)
@@ -114,9 +123,18 @@ class ImageConversionTest {
     fun GIVEN_a_HEIC_photo_larger_than_the_limit_WHEN_picked_THEN_its_longest_side_shrinks_to_the_limit() = runBlocking {
         val photo = encoded(type = "public.heic", frames = listOf(drawn(width = 400.0, height = 200.0)))
 
-        val picked = pickedImage(data = photo, maxSide = 100)!!
+        val picked = pickedImage(file = fileOf(photo), maxSide = 100)!!
 
         assertEquals(100 to 50, picked.width to picked.height)
+    }
+
+    @Test
+    fun GIVEN_a_HEIC_photo_WHEN_converted_THEN_the_HEIC_file_is_removed() {
+        val file = fileOf(encoded(type = "public.heic", frames = listOf(drawn(width = 40.0, height = 20.0))))
+
+        pickedImage(file)!!
+
+        assertFalse(testFileExists(file.path!!))
     }
 
     private fun drawn(width: Double, height: Double, colour: UIColor = UIColor.redColor, filled: Double = 1.0): UIImage {

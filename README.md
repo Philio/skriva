@@ -481,7 +481,7 @@ object Callouts : SkrivaExtension {
 
 The block's content runs in a `SkrivaBlockScope`, which gives you the block, its colours and its text style. `editable` is `false` in the viewer, so you can hide controls there, and `update` and `remove` change the block in the editor. To read and write the block as HTML, give its type an `HtmlBlockRule`, which maps its attributes to an HTML element and back.
 
-An extension can take pasted content too. List the MIME types it handles in `pastes`, and the editor hands it anything matching from the clipboard or the keyboard, as `skriva-image` does for images. On iOS, pasteboard types are matched by their MIME type.
+An extension can take pasted content too. List the MIME types it handles in `pastes`, and the editor hands it anything matching from the clipboard or the keyboard, as `skriva-image` does for images. Small content can be read with `bytes()`, and `copyTo` copies it straight to a file, so large items like photos don't have to fit in memory.
 
 An extension can also override `Effects` to work with the editor's state, as `skriva-image` does to swap in uploaded URLs.
 

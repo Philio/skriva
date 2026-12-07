@@ -10,7 +10,9 @@ import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 internal actual suspend fun Clipboard.writeContents(contents: ClipContents): ClipContents {
     val text = contents.text.orEmpty()
@@ -40,14 +42,24 @@ internal actual fun rememberPastedContentReader(): PastedContentReader {
     }
 }
 
-internal fun ContentResolver.pastedContent(uri: Uri, mimeType: String) = SkrivaPastedContent(mimeType = mimeType) {
-    withContext(Dispatchers.IO) {
-        try {
-            openInputStream(uri)?.use { it.readBytes() }
-        } catch (e: IOException) {
-            null
-        } catch (e: SecurityException) {
-            null
-        }
-    }
+internal fun ContentResolver.pastedContent(uri: Uri, mimeType: String) = SkrivaPastedContent(
+    mimeType = mimeType,
+    read = { withContext(Dispatchers.IO) { readOrNull { openInputStream(uri)?.use { it.readBytes() } } } },
+    copy = { path -> withContext(Dispatchers.IO) { copied(uri = uri, file = File(path)) } },
+)
+
+private fun ContentResolver.copied(uri: Uri, file: File): Boolean {
+    val copy = File("${file.path}-${UUID.randomUUID()}")
+    val copied = readOrNull { openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } } } != null && copy.renameTo(file)
+    if (!copied) copy.delete()
+    return copied
 }
+
+private inline fun <T> readOrNull(read: () -> T): T? =
+    try {
+        read()
+    } catch (e: IOException) {
+        null
+    } catch (e: SecurityException) {
+        null
+    }

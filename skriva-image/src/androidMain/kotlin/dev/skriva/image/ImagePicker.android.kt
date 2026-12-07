@@ -16,10 +16,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import dev.skriva.editor.SkrivaPastedContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import java.util.UUID
 
 @Composable
@@ -49,20 +49,16 @@ private suspend fun copied(context: Context, uri: Uri): PickedImage? = withConte
 }
 
 private suspend fun pasted(context: Context, content: SkrivaPastedContent): PickedImage? {
-    val bytes = content.bytes() ?: return null
-    return withContext(Dispatchers.IO) {
-        val file = newImageFile(context, content.mimeType)
-        try {
-            file.writeBytes(bytes)
-        } catch (e: IOException) {
-            file.delete()
-            return@withContext null
+    val file = withContext(Dispatchers.IO) { newImageFile(context, content.mimeType) }
+    var picked: PickedImage? = null
+    try {
+        if (content.copyTo(path = file.path)) {
+            picked = withContext(Dispatchers.IO) { file.picked(content.mimeType) }.takeIf { it.width != null && it.height != null }
         }
-        file.picked(content.mimeType).takeIf { it.width != null && it.height != null } ?: run {
-            file.delete()
-            null
-        }
+    } finally {
+        if (picked == null) withContext(NonCancellable + Dispatchers.IO) { file.delete() }
     }
+    return picked
 }
 
 private fun newImageFile(context: Context, mimeType: String): File {

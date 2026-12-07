@@ -38,8 +38,11 @@ class SkrivaPaste(
 class SkrivaPastedContent(
     val mimeType: String,
     private val read: suspend () -> ByteArray?,
+    private val copy: suspend (path: String) -> Boolean,
 ) {
     suspend fun bytes(): ByteArray? = read()
+
+    suspend fun copyTo(path: String): Boolean = copy(path)
 }
 
 @Immutable
