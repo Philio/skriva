@@ -12,7 +12,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @OptIn(ExperimentalTestApi::class)
 class PastedFileTest {
@@ -36,5 +38,30 @@ class PastedFileTest {
 
         waitUntil(timeoutMillis = 3_000) { state.value.texts == listOf("Hi there") }
         runOnIdle { assertEquals(emptyList(), received) }
+    }
+
+    @Test
+    fun GIVEN_pasted_content_that_breaks_off_part_way_WHEN_copied_to_a_file_THEN_it_fails_and_leaves_no_file() = runBlocking {
+        val uri = TestImageProvider.addBrokenOff(TestImage(mimeType = "image/png", bytes = byteArrayOf(1, 2, 3)))
+        val path = newTestFile()
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+
+        val copied = resolver.pastedContent(uri = uri, mimeType = "image/png").copyTo(path = path)
+
+        assertFalse(copied)
+        assertFalse(File(path).exists())
+    }
+
+    @Test
+    fun GIVEN_a_file_already_at_the_path_WHEN_a_copy_breaks_off_part_way_THEN_the_file_is_left_as_it_was_and_nothing_is_left_beside_it() = runBlocking {
+        val uri = TestImageProvider.addBrokenOff(TestImage(mimeType = "image/png", bytes = byteArrayOf(1, 2, 3)))
+        val file = File(newTestFile()).apply { writeBytes(byteArrayOf(9, 9)) }
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+
+        val copied = resolver.pastedContent(uri = uri, mimeType = "image/png").copyTo(path = file.path)
+
+        assertFalse(copied)
+        assertContentEquals(byteArrayOf(9, 9), file.readBytes())
+        assertEquals(listOf(file.name), file.parentFile?.list()?.filter { it.startsWith(file.name) })
     }
 }

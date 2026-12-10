@@ -12,8 +12,10 @@ import androidx.compose.ui.platform.Clipboard
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
 
 actual fun clipboardHolding(text: String?, html: String?, image: TestImage?): Clipboard {
     val types = listOfNotNull(
@@ -24,6 +26,12 @@ actual fun clipboardHolding(text: String?, html: String?, image: TestImage?): Cl
     return InMemoryClipboard().apply { runBlocking { setClipEntry(ClipEntry(ClipData(ClipDescription("test", types.toTypedArray()), item))) } }
 }
 
+actual fun newTestFile(): String = File(System.getProperty("java.io.tmpdir"), "skriva-test-${UUID.randomUUID()}").path
+
+actual fun testFileBytes(path: String): ByteArray? = File(path).takeIf { it.exists() }?.readBytes()
+
+actual fun writeTestFile(path: String, bytes: ByteArray) = File(path).writeBytes(bytes)
+
 class TestImageProvider : ContentProvider() {
 
     override fun onCreate() = true
@@ -32,8 +40,18 @@ class TestImageProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val image = images[uri.lastPathSegment] ?: throw FileNotFoundException(uri.toString())
+        if (uri.lastPathSegment in brokenOff) return brokenOffAfter(image.bytes)
         val file = File(requireNotNull(context).cacheDir, "test-image-${uri.lastPathSegment}").apply { writeBytes(image.bytes) }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    private fun brokenOffAfter(bytes: ByteArray): ParcelFileDescriptor {
+        val (reader, writer) = ParcelFileDescriptor.createReliablePipe()
+        thread {
+            FileOutputStream(writer.fileDescriptor).write(bytes)
+            writer.closeWithError("Broken off")
+        }
+        return reader
     }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
@@ -47,11 +65,14 @@ class TestImageProvider : ContentProvider() {
     companion object {
         private const val AUTHORITY = "dev.skriva.editor.test.images"
         private val images = ConcurrentHashMap<String, TestImage>()
+        private val brokenOff = ConcurrentHashMap.newKeySet<String>()
 
         fun add(image: TestImage): Uri {
             val name = UUID.randomUUID().toString()
             images[name] = image
             return Uri.parse("content://$AUTHORITY/$name")
         }
+
+        fun addBrokenOff(image: TestImage): Uri = add(image).also { brokenOff += it.lastPathSegment }
     }
 }

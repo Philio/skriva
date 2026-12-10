@@ -10,3 +10,9 @@ fun takingImages(vararg mimeTypes: String = arrayOf("image/*"), onPaste: suspend
     object : SkrivaExtension {
         override val pastes: List<SkrivaPaste> = listOf(SkrivaPaste(mimeTypes = mimeTypes.toSet()) { onPaste })
     }
+
+expect fun newTestFile(): String
+
+expect fun testFileBytes(path: String): ByteArray?
+
+expect fun writeTestFile(path: String, bytes: ByteArray)

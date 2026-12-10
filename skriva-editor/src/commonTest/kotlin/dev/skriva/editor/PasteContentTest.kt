@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
@@ -27,6 +28,37 @@ class PasteContentTest {
         runOnIdle {
             assertEquals(listOf("image/png" to photo.bytes.toList()), received)
             assertEquals(listOf("Hi "), state.value.texts)
+        }
+    }
+
+    @Test
+    fun GIVEN_an_image_on_the_clipboard_WHEN_pasted_THEN_the_extension_can_copy_it_to_a_file() = runComposeUiTest {
+        val path = newTestFile()
+        val copied = mutableListOf<Boolean>()
+        showEditor(clipboardHolding(image = photo), takingImages { content -> copied += content.copyTo(path = path) })
+
+        runOnIdle { state.paste() }
+
+        waitUntil(timeoutMillis = 3_000) { runOnIdle { copied.isNotEmpty() } }
+        runOnIdle {
+            assertEquals(listOf(true), copied)
+            assertContentEquals(photo.bytes, testFileBytes(path))
+        }
+    }
+
+    @Test
+    fun GIVEN_a_file_already_at_the_path_WHEN_an_image_is_copied_to_it_THEN_the_file_holds_the_image() = runComposeUiTest {
+        val path = newTestFile()
+        writeTestFile(path = path, bytes = byteArrayOf(9, 9))
+        val copied = mutableListOf<Boolean>()
+        showEditor(clipboardHolding(image = photo), takingImages { content -> copied += content.copyTo(path = path) })
+
+        runOnIdle { state.paste() }
+
+        waitUntil(timeoutMillis = 3_000) { runOnIdle { copied.isNotEmpty() } }
+        runOnIdle {
+            assertEquals(listOf(true), copied)
+            assertContentEquals(photo.bytes, testFileBytes(path))
         }
     }
 

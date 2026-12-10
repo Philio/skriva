@@ -9,15 +9,21 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSData
-import platform.Foundation.NSIndexSet
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSItemProvider
 import platform.Foundation.NSPropertyListSerialization
 import platform.Foundation.NSString
+import platform.Foundation.NSURL
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.NSUUID
 import platform.Foundation.create
 import platform.UIKit.UIPasteboard
 import platform.UniformTypeIdentifiers.UTType
 import platform.posix.memcpy
+import platform.posix.rename
+import kotlin.coroutines.resume
 
 @OptIn(ExperimentalComposeUiApi::class)
 internal actual suspend fun Clipboard.writeContents(contents: ClipContents): ClipContents {
@@ -49,16 +55,39 @@ internal actual fun rememberPastedContentReader(): PastedContentReader = remembe
 
 internal var pasteboardMimeType: (String) -> String? = { type -> UTType.typeWithIdentifier(type)?.preferredMIMEType }
 
-private fun UIPasteboard.pastedContent(accepts: (String) -> Boolean): List<SkrivaPastedContent> {
-    val items = pasteboardTypesForItemSet(null) ?: return emptyList()
-    return items.mapIndexedNotNull { index, types ->
-        val (type, mimeType) = (types as? List<*>).orEmpty().filterIsInstance<String>().firstNotNullOfOrNull { type ->
+private fun UIPasteboard.pastedContent(accepts: (String) -> Boolean): List<SkrivaPastedContent> =
+    itemProviders.filterIsInstance<NSItemProvider>().mapNotNull { provider ->
+        val (type, mimeType) = provider.registeredTypeIdentifiers.filterIsInstance<String>().firstNotNullOfOrNull { type ->
             pasteboardMimeType(type)?.takeIf { !it.startsWith("text/") && accepts(it) }?.let { type to it }
-        } ?: return@mapIndexedNotNull null
-        val data = dataForPasteboardType(pasteboardType = type, inItemSet = NSIndexSet(index = index.toULong()))?.firstOrNull() as? NSData
-        val bytes = data?.toByteArray() ?: return@mapIndexedNotNull null
-        SkrivaPastedContent(mimeType = mimeType) { bytes }
+        } ?: return@mapNotNull null
+        SkrivaPastedContent(
+            mimeType = mimeType,
+            read = { provider.loadedData(type = type)?.toByteArray() },
+            copy = { path -> provider.copied(type = type, path = path) },
+        )
     }
+
+private suspend fun NSItemProvider.loadedData(type: String): NSData? = suspendCancellableCoroutine { continuation ->
+    loadDataRepresentationForTypeIdentifier(typeIdentifier = type) { data, _ -> continuation.resume(data) }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal suspend fun NSItemProvider.copied(type: String, path: String): Boolean = suspendCancellableCoroutine { continuation ->
+    val progress = loadFileRepresentationForTypeIdentifier(typeIdentifier = type) { file, _ ->
+        val copy = file?.takeIf { continuation.isActive }?.copiedBeside(path = path)
+        val replaced = copy != null && continuation.isActive && rename(copy, path) == 0
+        if (copy != null && !replaced) NSFileManager.defaultManager.removeItemAtPath(path = copy, error = null)
+        continuation.resume(replaced)
+    }
+    continuation.invokeOnCancellation { progress.cancel() }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun NSURL.copiedBeside(path: String): String? {
+    val copy = "$path-${NSUUID().UUIDString}"
+    if (NSFileManager.defaultManager.copyItemAtURL(srcURL = this, toURL = NSURL.fileURLWithPath(copy), error = null)) return copy
+    NSFileManager.defaultManager.removeItemAtPath(path = copy, error = null)
+    return null
 }
 
 @OptIn(ExperimentalForeignApi::class)
