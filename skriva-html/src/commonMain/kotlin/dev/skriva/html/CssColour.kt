@@ -12,13 +12,13 @@ private data class Rgba(val red: Int, val green: Int, val blue: Int, val alpha: 
 private fun rgba(value: String): Rgba? {
     named[value]?.let { return rgba(it) }
     if (value.startsWith("#")) {
-        val hex = value.drop(1)
+        val hex = value.drop(1).takeIf { digits -> digits.all { it in HexDigits } } ?: return null
         val full = when (hex.length) {
             3, 4 -> hex.map { "$it$it" }.joinToString("")
             6, 8 -> hex
             else -> return null
         }
-        val channels = full.chunked(2).map { it.toIntOrNull(16) ?: return null }
+        val channels = full.chunked(2).map { it.toInt(16) }
         return Rgba(channels[0], channels[1], channels[2], channels.getOrNull(3)?.div(255f) ?: 1f)
     }
     val match = functional.matchEntire(value) ?: return null
@@ -38,6 +38,8 @@ private fun channel(part: String): Int? =
 
 private fun alpha(part: String): Float? =
     if (part.endsWith("%")) part.dropLast(1).toFloatOrNull()?.div(100f) else part.toFloatOrNull()
+
+private const val HexDigits = "0123456789abcdef"
 
 private val functional = Regex("""rgba?\((.*)\)""")
 
