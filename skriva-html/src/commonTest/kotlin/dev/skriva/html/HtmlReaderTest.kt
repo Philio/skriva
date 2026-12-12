@@ -152,6 +152,14 @@ class HtmlReaderTest {
     }
 
     @Test
+    fun `GIVEN hex colours with characters that are not hex digits WHEN read THEN they are dropped`() {
+        assertReads(
+            "<p>xyz</p>",
+            """<p><span style="color: #-1ffff">x</span><span style="color: #+1ffff">y</span><span style="color: #١٢٣٤٥٦">z</span></p>""",
+        )
+    }
+
+    @Test
     fun `GIVEN preformatted code with markup inside WHEN read THEN its text and spacing are kept exactly`() {
         assertReads(
             """<pre><code class="language-kotlin">fun a() {""" + "\n  b()\n}</code></pre>",

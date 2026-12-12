@@ -56,21 +56,24 @@ private fun spanStyleOf(marks: List<Mark>, composing: Boolean, style: SkrivaEdit
     )
 }
 
+private const val HexDigits = "0123456789abcdefABCDEF"
+
 private val rgb = Regex("""rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+)\s*)?\)""")
 
 internal fun parseColour(value: String): Color? {
     val trimmed = value.trim()
     if (trimmed.startsWith("#")) {
-        val hex = trimmed.drop(1)
+        val hex = trimmed.drop(1).takeIf { digits -> digits.all { it in HexDigits } } ?: return null
         val full = when (hex.length) {
-            3 -> hex.map { "$it$it" }.joinToString("")
-            6 -> hex
+            3, 4 -> hex.map { "$it$it" }.joinToString("")
+            6, 8 -> hex
             else -> return null
         }
-        return full.toLongOrNull(16)?.let { Color(0xFF000000 or it) }
+        val channels = full.chunked(2).map { it.toInt(16) }
+        return Color(red = channels[0], green = channels[1], blue = channels[2], alpha = channels.getOrElse(3) { 255 })
     }
     val match = rgb.matchEntire(trimmed) ?: return null
     val (red, green, blue) = match.groupValues.drop(1).take(3).map { it.toInt().coerceIn(0, 255) }
-    val alpha = match.groupValues[4].toFloatOrNull() ?: 1f
+    val alpha = match.groupValues[4].ifEmpty { "1" }.toFloatOrNull() ?: return null
     return Color(red, green, blue, (alpha * 255).toInt().coerceIn(0, 255))
 }

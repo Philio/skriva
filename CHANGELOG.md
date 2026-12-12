@@ -18,6 +18,8 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - The viewer no longer opens other links, like `javascript:`, `intent:` or `file:`, by default. They show as plain text instead
 - HTML no longer keeps FTP links by default, and `SkrivaHtml.isSafeLink` is replaced by `LinkSchemes.allows` in `skriva-core`
 - Tiptap mentions and emoji are read as their text, like `@Ann` or `:wave:`, and stay in their paragraph instead of splitting it. Writing back gives plain text, so a mention's id isn't kept
+- Text and highlight colours with transparency in hex, like `#ff000080` or `#f008`, now show with that transparency instead of being ignored
+- Colours that aren't valid, like `#-12345` or `rgba(255, 0, 0, 0.5.)`, are ignored instead of showing a different colour
 
 ## 0.1.1
 
