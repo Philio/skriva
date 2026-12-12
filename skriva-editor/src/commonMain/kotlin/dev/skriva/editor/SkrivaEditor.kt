@@ -730,8 +730,12 @@ private suspend fun SkrivaEditorState.revealCaret(scroll: LazyListState, margin:
     val caret = Position(value.focus, value.selection.end)
     val index = value.document.blocks.indexOfFirst { it.holds(caret.block) }
     if (index < 0) return
-    if (scroll.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-        scroll.scrollToItem(index)
+    val before = scroll.layoutInfo
+    if (before.visibleItemsInfo.none { it.index == index }) {
+        val below = before.visibleItemsInfo.lastOrNull()?.let { index > it.index } == true
+        val height = before.viewportSize.height - before.beforeContentPadding - before.afterContentPadding
+        val offset = if (below) -(height - margin.roundToInt()).coerceAtLeast(0) else 0
+        scroll.scrollToItem(index = index, scrollOffset = offset)
         onScroll()
     }
     var rect = caretRectInView(caret)
