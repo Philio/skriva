@@ -1,5 +1,6 @@
 package dev.skriva.image
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
@@ -20,6 +21,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 @Composable
@@ -28,7 +30,7 @@ internal actual fun rememberImagePicker(onPicked: (PickedImage) -> Unit): () -> 
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onPicked)
     val launcher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { copied(context, uri)?.let { latest(it) } }
+        if (uri != null) scope.launch { pickedPhoto(context, uri)?.let { latest(it) } }
     }
     return { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
 }
@@ -39,27 +41,41 @@ internal actual fun rememberPastedImageConverter(): suspend (SkrivaPastedContent
     return remember(context) { { content -> pasted(context, content) } }
 }
 
-private suspend fun copied(context: Context, uri: Uri): PickedImage? = withContext(Dispatchers.IO) {
+internal suspend fun pickedPhoto(context: Context, uri: Uri): PickedImage? {
     val resolver = context.contentResolver
-    val mimeType = resolver.getType(uri) ?: "image/jpeg"
-    val input = resolver.openInputStream(uri) ?: return@withContext null
-    val file = newImageFile(context, mimeType)
-    input.use { source -> file.outputStream().use { source.copyTo(it) } }
-    file.picked(mimeType)
+    val mimeType = withContext(Dispatchers.IO) { resolver.getType(uri) } ?: "image/jpeg"
+    return withNewImageFile(context, mimeType) { file ->
+        withContext(Dispatchers.IO) { file.takeIf { resolver.copied(uri = uri, file = it) }?.picked(mimeType) }
+    }
 }
 
-private suspend fun pasted(context: Context, content: SkrivaPastedContent): PickedImage? {
-    val file = withContext(Dispatchers.IO) { newImageFile(context, content.mimeType) }
+private suspend fun pasted(context: Context, content: SkrivaPastedContent): PickedImage? = withNewImageFile(context, content.mimeType) { file ->
+    if (content.copyTo(path = file.path)) {
+        withContext(Dispatchers.IO) { file.picked(content.mimeType) }.takeIf { it.width != null && it.height != null }
+    } else {
+        null
+    }
+}
+
+private suspend fun withNewImageFile(context: Context, mimeType: String, use: suspend (File) -> PickedImage?): PickedImage? {
+    val file = withContext(Dispatchers.IO) { newImageFile(context, mimeType) }
     var picked: PickedImage? = null
     try {
-        if (content.copyTo(path = file.path)) {
-            picked = withContext(Dispatchers.IO) { file.picked(content.mimeType) }.takeIf { it.width != null && it.height != null }
-        }
+        picked = use(file)
     } finally {
         if (picked == null) withContext(NonCancellable + Dispatchers.IO) { file.delete() }
     }
     return picked
 }
+
+private fun ContentResolver.copied(uri: Uri, file: File): Boolean =
+    try {
+        openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } != null
+    } catch (e: IOException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
 
 private fun newImageFile(context: Context, mimeType: String): File {
     val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "jpg"
