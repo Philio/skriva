@@ -236,10 +236,17 @@ internal fun EditorSurface(
     LaunchedEffect(state, editorFocused, scrollState, editable) {
         if (!editorFocused || !editable) return@LaunchedEffect
         var caretWasInView = true
+        val firstItem = { scrollState.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index to it.offset } }
+        var revealedAt: Pair<Int, Int>? = null
         launch {
-            snapshotFlow { scrollState.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index to it.offset } }
+            snapshotFlow { firstItem() }
                 .drop(1)
-                .collect { caretWasInView = state.visibleCaret(position = Position(state.value.focus, state.value.selection.end)) != null }
+                .collect {
+                    val revealed = it == revealedAt
+                    revealedAt = null
+                    if (revealed) return@collect
+                    caretWasInView = state.visibleCaret(position = Position(state.value.focus, state.value.selection.end)) != null
+                }
         }
         var previous: CaretPlace? = null
         snapshotFlow {
@@ -252,7 +259,7 @@ internal fun EditorSurface(
                 if (keyboardOnly && !caretWasInView) return@collectLatest
                 withFrameNanos { }
                 if (state.edgeDrag == null) {
-                    state.revealCaret(scrollState, with(density) { CaretRevealMargin.toPx() })
+                    state.revealCaret(scroll = scrollState, margin = with(density) { CaretRevealMargin.toPx() }, onScroll = { revealedAt = firstItem() })
                     caretWasInView = true
                 }
             }
@@ -719,11 +726,14 @@ private fun SkrivaEditorState.visibleCaret(position: Position): Rect? {
     return caretRectInView(position)?.takeIf { it.within(view) }
 }
 
-private suspend fun SkrivaEditorState.revealCaret(scroll: LazyListState, margin: Float) {
+private suspend fun SkrivaEditorState.revealCaret(scroll: LazyListState, margin: Float, onScroll: () -> Unit) {
     val caret = Position(value.focus, value.selection.end)
     val index = value.document.blocks.indexOfFirst { it.holds(caret.block) }
     if (index < 0) return
-    if (scroll.layoutInfo.visibleItemsInfo.none { it.index == index }) scroll.scrollToItem(index)
+    if (scroll.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+        scroll.scrollToItem(index)
+        onScroll()
+    }
     var rect = caretRectInView(caret)
     var frames = 0
     while (rect == null && frames < CaretLayoutFrames) {
@@ -741,7 +751,10 @@ private suspend fun SkrivaEditorState.revealCaret(scroll: LazyListState, margin:
         rect.bottom + room > bottom -> rect.bottom + room - bottom
         else -> return
     }
-    if (if (delta < 0f) scroll.canScrollBackward else scroll.canScrollForward) scroll.scrollBy(delta)
+    if (if (delta < 0f) scroll.canScrollBackward else scroll.canScrollForward) {
+        scroll.scrollBy(delta)
+        onScroll()
+    }
 }
 
 private data class CaretPlace(val block: BlockId, val offset: Int, val leafIndex: Int, val keyboard: Int)
