@@ -56,7 +56,11 @@ internal class EditorInputRequest(private val editor: SkrivaEditorState) : Platf
     override val textClippingRectInRoot: () -> Rect? = { editor.focusedBoundsInRoot() }
     override val unclippedTextOffsetInRoot: () -> Offset? = { editor.focusedTextOffsetInRoot() }
     override val editText: (block: TextEditingScope.() -> Unit) -> Unit = { block ->
+        val before = editor.value
+        val menuOverCaret = editor.menuFor === before && before.anchor == null && before.selection.collapsed
         editor.editFromInput { EditorEditingScope(it).apply(block).value }
+        val after = editor.value
+        if (menuOverCaret && after.document === before.document && !after.selection.collapsed) editor.showMenu()
     }
 }
 
