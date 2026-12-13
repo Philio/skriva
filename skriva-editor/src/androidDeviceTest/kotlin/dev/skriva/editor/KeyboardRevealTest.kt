@@ -8,18 +8,23 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, ExperimentalLayoutApi::class)
@@ -114,5 +119,48 @@ class KeyboardRevealTest {
             val line = onAllNodesWithText("Paragraph 60").fetchSemanticsNodes().singleOrNull() ?: return@waitUntil false
             shrunk.bottom < editor.bottom && line.positionInRoot.y >= shrunk.top && line.positionInRoot.y + line.size.height <= shrunk.bottom
         }
+    }
+
+    @Test
+    fun GIVEN_the_keyboard_closed_after_a_scroll_hid_the_caret_behind_it_WHEN_the_caret_is_tapped_THEN_the_editor_keeps_it_in_view() = runComposeUiTest {
+        val scroll = LazyListState()
+        val state = SkrivaEditorState(valueOf(blocks = (1L..300L).map { paragraph(it, "Paragraph $it") }.toTypedArray(), focus = 35, caret = 12))
+        var keyboard = 0
+        var keyboardTarget = 0
+        var controller: SoftwareKeyboardController? = null
+        setContent {
+            val density = LocalDensity.current
+            keyboard = WindowInsets.ime.getBottom(density)
+            keyboardTarget = WindowInsets.imeAnimationTarget.getBottom(density)
+            controller = LocalSoftwareKeyboardController.current
+            SkrivaEditor(
+                state = state,
+                colors = TestEditorColors,
+                modifier = Modifier.fillMaxSize().imePadding().testTag(EDITOR),
+                scrollState = scroll,
+            )
+        }
+        onNodeWithTag(EDITOR).requestFocus()
+        waitUntil(timeoutMillis = 5_000) { keyboard > 0 && keyboard == keyboardTarget }
+        waitUntil(timeoutMillis = 3_000) { showsInsideEditor(text = "Paragraph 35") }
+
+        val opened = keyboard
+        runOnIdle { scroll.dispatchRawDelta(-opened / 2f) }
+        assertFalse(showsInsideEditor(text = "Paragraph 35"))
+        runOnIdle { controller?.hide() }
+        waitUntil(timeoutMillis = 5_000) { keyboard == 0 && keyboardTarget == 0 }
+        assertTrue(showsInsideEditor(text = "Paragraph 35"))
+
+        onNodeWithText("Paragraph 35").performTouchInput { click(position = centerRight - Offset(x = 1f, y = 0f)) }
+        waitUntil(timeoutMillis = 5_000) { keyboard > 0 && keyboard == keyboardTarget }
+
+        waitUntil(timeoutMillis = 3_000) { showsInsideEditor(text = "Paragraph 35") }
+        runOnIdle { assertEquals(12, state.value.selection.end) }
+    }
+
+    private fun ComposeUiTest.showsInsideEditor(text: String): Boolean {
+        val line = onAllNodesWithText(text).fetchSemanticsNodes().singleOrNull() ?: return false
+        val editor = onNodeWithTag(EDITOR).fetchSemanticsNode().boundsInRoot
+        return line.positionInRoot.y >= editor.top && line.positionInRoot.y + line.size.height <= editor.bottom
     }
 }
