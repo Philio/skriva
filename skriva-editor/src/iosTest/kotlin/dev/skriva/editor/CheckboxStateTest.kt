@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.skriva.core.BlockId
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.TaskItem
 import dev.skriva.editor.resources.Res
 import dev.skriva.editor.resources.checked

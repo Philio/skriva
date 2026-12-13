@@ -12,12 +12,12 @@ import dev.skriva.core.Document
 import dev.skriva.core.EditorValue
 import dev.skriva.core.InlineContent
 import dev.skriva.core.Paragraph
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.TextRegion
+import dev.skriva.editor.SkrivaBlocks
 import dev.skriva.editor.SkrivaConfig
 import dev.skriva.editor.SkrivaEditor
-import dev.skriva.editor.SkrivaBlocks
 import dev.skriva.editor.SkrivaEditorState
-import dev.skriva.editor.SkrivaInternalApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

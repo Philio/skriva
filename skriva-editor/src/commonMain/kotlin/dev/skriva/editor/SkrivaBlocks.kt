@@ -10,13 +10,9 @@ import androidx.compose.ui.unit.dp
 import dev.skriva.core.BlockId
 import dev.skriva.core.Document
 import dev.skriva.core.EditorValue
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.TextRegion
 import dev.skriva.core.textBlocks
-
-@RequiresOptIn(message = "Skriva's own modules share this. Apps use SkrivaEditor or SkrivaViewer.", level = RequiresOptIn.Level.ERROR)
-@Retention(AnnotationRetention.BINARY)
-@Target(AnnotationTarget.FUNCTION, AnnotationTarget.CLASS)
-annotation class SkrivaInternalApi
 
 @SkrivaInternalApi
 @Composable

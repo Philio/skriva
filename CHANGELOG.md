@@ -20,6 +20,7 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - Tiptap mentions and emoji are read as their text, like `@Ann` or `:wave:`, and stay in their paragraph instead of splitting it. Writing back gives plain text, so a mention's id isn't kept
 - Text and highlight colours with transparency in hex, like `#ff000080` or `#f008`, now show with that transparency instead of being ignored
 - Colours that aren't valid, like `#-12345` or `rgba(255, 0, 0, 0.5.)`, are ignored instead of showing a different colour
+- Text and highlight colours written as CSS names, like `navy` or `rebeccapurple`, or as `rgb()` with percentages or spaces, now show in the editor and viewer, and the HTML reader keeps all of CSS's colour names instead of only the basic ones
 - When the keyboard opens over the caret at the end of the document, the editor scrolls the caret into view instead of leaving it under the keyboard
 - An image or other block inserted or pasted near the bottom of the screen stays in view, instead of the editor scrolling it off the top to show the line after it
 - After you scroll while the keyboard is up and then close it, tapping back on the caret keeps it in view when the keyboard opens again, instead of the keyboard covering it

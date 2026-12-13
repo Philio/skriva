@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.skriva.core.BlockId
 import dev.skriva.core.Document
 import dev.skriva.core.Position
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.focusAt
 import kotlin.test.Test
 
