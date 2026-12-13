@@ -11,11 +11,11 @@ import dev.skriva.core.Block
 import dev.skriva.core.Document
 import dev.skriva.core.Heading
 import dev.skriva.core.Paragraph
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.editor.SkrivaBlocks
 import dev.skriva.editor.SkrivaConfig
 import dev.skriva.editor.SkrivaEditorColors
 import dev.skriva.editor.SkrivaEditorDefaults
-import dev.skriva.editor.SkrivaInternalApi
 import dev.skriva.editor.SkrivaTypography
 
 @OptIn(SkrivaInternalApi::class)

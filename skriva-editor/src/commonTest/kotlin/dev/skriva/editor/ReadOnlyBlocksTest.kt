@@ -49,6 +49,7 @@ import dev.skriva.core.Mark
 import dev.skriva.core.MarkRange
 import dev.skriva.core.OrderedList
 import dev.skriva.core.Paragraph
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.TaskItem
 import dev.skriva.core.TaskList
 import kotlin.test.Test

@@ -14,6 +14,7 @@ import dev.skriva.core.Block
 import dev.skriva.core.BlockId
 import dev.skriva.core.CustomBlock
 import dev.skriva.core.Document
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.commitText
 import dev.skriva.core.customBlocks
 import kotlin.test.Test

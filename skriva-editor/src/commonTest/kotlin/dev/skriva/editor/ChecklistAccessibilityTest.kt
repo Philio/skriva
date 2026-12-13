@@ -20,6 +20,7 @@ import dev.skriva.core.BlockId
 import dev.skriva.core.Document
 import dev.skriva.core.Heading
 import dev.skriva.core.InlineContent
+import dev.skriva.core.SkrivaInternalApi
 import dev.skriva.core.TaskItem
 import dev.skriva.core.TaskList
 import dev.skriva.core.commitText
