@@ -1027,6 +1027,7 @@ private fun BlockText(
             .firstLineMiddle { measured.layout }
             .fillMaxWidth()
             .graphicsLayer()
+            .then(if (context.editable && context.editorFocused && marks.value?.focused == true) Modifier.editingText(text) else Modifier)
             .onGloballyPositioned { state.blockPositioned(block.id, it) }
             .pointerInput(block.id) {
                 var previousTapUp: Long? = null

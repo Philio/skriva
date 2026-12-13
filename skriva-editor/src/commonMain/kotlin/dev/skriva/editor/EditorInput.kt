@@ -8,12 +8,15 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.PlatformTextInputModifierNode
 import androidx.compose.ui.platform.PlatformTextInputSessionScope
 import androidx.compose.ui.platform.establishTextInputSession
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 internal expect suspend fun PlatformTextInputSessionScope.startEditorInput(state: SkrivaEditorState): Nothing
 
 internal expect val KeyEvent.isTypedEvent: Boolean
+
+internal expect fun Modifier.editingText(text: AnnotatedString): Modifier
 
 internal fun Modifier.editorInput(state: SkrivaEditorState): Modifier = this then EditorInputElement(state)
 

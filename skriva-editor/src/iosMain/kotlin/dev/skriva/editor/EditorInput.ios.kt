@@ -3,11 +3,16 @@
 package dev.skriva.editor
 
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSessionScope
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.focused
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.EditCommand
@@ -33,6 +38,11 @@ internal actual suspend fun PlatformTextInputSessionScope.startEditorInput(state
     startInputMethod(EditorInputRequest(state))
 
 internal actual val KeyEvent.isTypedEvent: Boolean get() = false
+
+internal actual fun Modifier.editingText(text: AnnotatedString): Modifier = semantics {
+    editableText = text
+    focused = true
+}
 
 internal class EditorInputRequest(private val editor: SkrivaEditorState) : PlatformTextInputMethodRequest {
     override val value: () -> TextFieldValue = {

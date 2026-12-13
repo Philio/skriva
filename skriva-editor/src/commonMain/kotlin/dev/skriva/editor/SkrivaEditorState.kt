@@ -406,12 +406,12 @@ private fun Block.maxId(): Long = maxOf(id.value, (this as? ContainerBlock)?.chi
 
 internal data class DrawnSelection(val region: TextRegion, val caret: Boolean)
 
-internal data class BlockMarks(val selection: DrawnSelection?, val composition: TextRegion?)
+internal data class BlockMarks(val selection: DrawnSelection?, val composition: TextRegion?, val focused: Boolean)
 
 private fun EditorValue.marks(): Map<BlockId, BlockMarks> {
     val drawn = drawnSelections()
     val composing = composition?.let { mapOf(focus to it) }.orEmpty()
-    return (drawn.keys + composing.keys).associateWith { BlockMarks(drawn[it], composing[it]) }
+    return (drawn.keys + composing.keys).associateWith { BlockMarks(drawn[it], composing[it], it == focus) }
 }
 
 private fun EditorValue.drawnSelections(): Map<BlockId, DrawnSelection> {

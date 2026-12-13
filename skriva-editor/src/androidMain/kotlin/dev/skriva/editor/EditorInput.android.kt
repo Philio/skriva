@@ -6,8 +6,10 @@ import android.view.ViewConfiguration
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.PlatformTextInputSessionScope
+import androidx.compose.ui.text.AnnotatedString
 import dev.skriva.core.EditorValue
 import dev.skriva.core.CodeBlock
 import dev.skriva.core.TextRegion
@@ -113,3 +115,5 @@ private fun EditorInfo.acceptContent(mimeTypes: Set<String>) {
 
 internal actual val KeyEvent.isTypedEvent: Boolean
     get() = nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && !Character.isISOControl(nativeKeyEvent.unicodeChar)
+
+internal actual fun Modifier.editingText(text: AnnotatedString): Modifier = this
