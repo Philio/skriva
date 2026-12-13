@@ -14,7 +14,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check for changes besides Markdown
+        id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          elif git diff --no-renames --name-only "$BASE" HEAD | grep -qv '\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only Markdown changed, so the build and tests are skipped"
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -136,7 +162,8 @@ jobs:
 
   ios-tests:
     name: ios-tests (${{ matrix.name }})
-    needs: unit-tests
+    needs: [changes, unit-tests]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -152,30 +179,35 @@ jobs:
             xcode: "26.2"
     steps:
       - uses: actions/checkout@v7
+        if: needs.changes.outputs.code == 'true'
 
       - uses: actions/setup-java@v6
+        if: needs.changes.outputs.code == 'true'
         with:
           distribution: temurin
           java-version: 21
 
       - uses: gradle/actions/setup-gradle@v6
+        if: needs.changes.outputs.code == 'true'
 
       - uses: actions/cache@v6
+        if: needs.changes.outputs.code == 'true'
         with:
           path: ~/.konan
           key: konan-${{ matrix.runner }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
       - name: Download the iOS ${{ matrix.ios }} simulator
-        if: matrix.ios != 'latest'
+        if: needs.changes.outputs.code == 'true' && matrix.ios != 'latest'
         run: |
           xcrun simctl list > /dev/null
           xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.ios }}
 
       - name: Use Xcode ${{ matrix.xcode }}
-        if: matrix.xcode
+        if: needs.changes.outputs.code == 'true' && matrix.xcode
         run: sudo xcode-select --switch /Applications/Xcode_${{ matrix.xcode }}.app
 
       - name: Pick an iPhone simulator
+        if: needs.changes.outputs.code == 'true'
         id: simulator
         env:
           IOS: ${{ matrix.ios }}
@@ -215,6 +247,7 @@ jobs:
           PY
 
       - name: Run the simulator tests on ${{ steps.simulator.outputs.name }}
+        if: needs.changes.outputs.code == 'true'
         run: ./gradlew iosSimulatorArm64Test --device ${{ steps.simulator.outputs.udid }} --continue
 
       - name: Upload the test reports
