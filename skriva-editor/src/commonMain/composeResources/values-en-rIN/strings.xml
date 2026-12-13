@@ -3,4 +3,9 @@
     <string name="text_colour">Text colour</string>
     <string name="clear_colour">Clear colour</string>
     <string name="align_centre">Centre</string>
+    <string name="checked">ticked</string>
+    <string name="not_checked">not ticked</string>
+    <string name="colour_dark_grey">Dark grey</string>
+    <string name="colour_grey">Grey</string>
+    <string name="colour_light_grey">Light grey</string>
 </resources>

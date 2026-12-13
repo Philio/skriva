@@ -31,10 +31,10 @@ class ColourMenuTest {
         val state = toolbarShowing(selectedHello)
 
         onNodeWithContentDescription("Text colour").performScrollTo().performClick()
-        onNodeWithContentDescription("#e60000").performClick()
+        onNode(isSwatch("#e60000")).performClick()
 
         runOnIdle { assertEquals("#e60000", state.value.color) }
-        onNodeWithContentDescription("#e60000").assertDoesNotExist()
+        onNode(isSwatch("#e60000")).assertDoesNotExist()
     }
 
     @Test
@@ -53,7 +53,7 @@ class ColourMenuTest {
         val state = toolbarShowing(selectedHello)
 
         onNodeWithContentDescription("Highlight").performScrollTo().performClick()
-        onNodeWithContentDescription("#ffff00").performClick()
+        onNode(isSwatch("#ffff00")).performClick()
 
         runOnIdle { assertEquals("#ffff00", state.value.backgroundColor) }
     }
@@ -64,9 +64,9 @@ class ColourMenuTest {
 
         onNodeWithContentDescription("Text colour").performScrollTo().performClick()
 
-        onNodeWithContentDescription("#111111").assertExists()
-        onNodeWithContentDescription("#222222").assertExists()
-        onNodeWithContentDescription("#e60000").assertDoesNotExist()
+        onNode(isSwatch("#111111")).assertExists()
+        onNode(isSwatch("#222222")).assertExists()
+        onNode(isSwatch("#e60000")).assertDoesNotExist()
     }
 
     @Test

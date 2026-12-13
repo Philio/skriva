@@ -74,9 +74,15 @@ class SkrivaViewerTest {
     @Test
     fun GIVEN_a_custom_checkbox_WHEN_a_task_is_viewed_THEN_it_draws_the_task() = runComposeUiTest {
         val tasks = Document(listOf(TaskList(BlockId(1), listOf(TaskItem(BlockId(2), listOf(Paragraph(BlockId(3), InlineContent("Milk"))))))))
-        setContent { SkrivaViewer(tasks, TestEditorColors, checkbox = { checked, _ -> BasicText(if (checked) "Got" else "Need") }) }
+        var drawn = ""
+        setContent {
+            SkrivaViewer(document = tasks, colors = TestEditorColors, checkbox = { checked, _ ->
+                drawn = if (checked) "Got" else "Need"
+                BasicText(drawn)
+            })
+        }
 
-        onNodeWithText("Need").assertExists()
+        runOnIdle { assertEquals("Need", drawn) }
     }
 
     @Test
