@@ -22,6 +22,7 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - Colours that aren't valid, like `#-12345` or `rgba(255, 0, 0, 0.5.)`, are ignored instead of showing a different colour
 - When the keyboard opens over the caret at the end of the document, the editor scrolls the caret into view instead of leaving it under the keyboard
 - An image or other block inserted or pasted near the bottom of the screen stays in view, instead of the editor scrolling it off the top to show the line after it
+- After you scroll while the keyboard is up and then close it, tapping back on the caret keeps it in view when the keyboard opens again, instead of the keyboard covering it
 
 ## 0.1.1
 

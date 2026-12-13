@@ -256,7 +256,13 @@ internal fun EditorSurface(
             .collectLatest { place ->
                 val keyboardOnly = previous?.copy(keyboard = place.keyboard) == place
                 previous = place
-                if (keyboardOnly && !caretWasInView) return@collectLatest
+                if (keyboardOnly && !caretWasInView) {
+                    if (place.keyboard == 0) {
+                        withFrameNanos { }
+                        caretWasInView = state.visibleCaret(position = Position(state.value.focus, state.value.selection.end)) != null
+                    }
+                    return@collectLatest
+                }
                 withFrameNanos { }
                 if (state.edgeDrag == null) {
                     state.revealCaret(scroll = scrollState, margin = with(density) { CaretRevealMargin.toPx() }, onScroll = { revealedAt = firstItem() })
