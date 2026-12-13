@@ -15,11 +15,15 @@ fun SkrivaToolbarScope.ImageToolbarButton(state: SkrivaEditorState, images: Skri
 
 @Composable
 fun rememberAddImage(state: SkrivaEditorState, images: SkrivaImages): () -> Unit {
-    return rememberImagePicker { picked -> images.add(state, picked) }
+    return rememberImagePicker(
+        onPicked = { picked -> images.add(state, picked) },
+        onCancelled = { images.onPickCancelled?.invoke() },
+        onFailed = { images.onPickFailed?.invoke() },
+    )
 }
 
 @Composable
-internal expect fun rememberImagePicker(onPicked: (PickedImage) -> Unit): () -> Unit
+internal expect fun rememberImagePicker(onPicked: (PickedImage) -> Unit, onCancelled: () -> Unit, onFailed: () -> Unit): () -> Unit
 
 object ImageIcons {
     val Image: ImageVector by lazy {

@@ -25,14 +25,21 @@ import java.io.IOException
 import java.util.UUID
 
 @Composable
-internal actual fun rememberImagePicker(onPicked: (PickedImage) -> Unit): () -> Unit {
+internal actual fun rememberImagePicker(onPicked: (PickedImage) -> Unit, onCancelled: () -> Unit, onFailed: () -> Unit): () -> Unit {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val latest by rememberUpdatedState(onPicked)
+    val picked by rememberUpdatedState(onPicked)
+    val cancelled by rememberUpdatedState(onCancelled)
+    val failed by rememberUpdatedState(onFailed)
     val launcher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { pickedPhoto(context, uri)?.let { latest(it) } }
+        scope.launch { finishPick(context = context, uri = uri, onPicked = { picked(it) }, onCancelled = { cancelled() }, onFailed = { failed() }) }
     }
     return { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+}
+
+internal suspend fun finishPick(context: Context, uri: Uri?, onPicked: (PickedImage) -> Unit, onCancelled: () -> Unit, onFailed: () -> Unit) {
+    if (uri == null) return onCancelled()
+    pickedPhoto(context, uri)?.let(onPicked) ?: onFailed()
 }
 
 @Composable
@@ -45,7 +52,7 @@ internal suspend fun pickedPhoto(context: Context, uri: Uri): PickedImage? {
     val resolver = context.contentResolver
     val mimeType = withContext(Dispatchers.IO) { resolver.getType(uri) } ?: "image/jpeg"
     return withNewImageFile(context, mimeType) { file ->
-        withContext(Dispatchers.IO) { file.takeIf { resolver.copied(uri = uri, file = it) }?.picked(mimeType) }
+        withContext(Dispatchers.IO) { file.takeIf { resolver.copied(uri = uri, file = it) }?.picked(mimeType) }?.takeIf { it.width != null && it.height != null }
     }
 }
 

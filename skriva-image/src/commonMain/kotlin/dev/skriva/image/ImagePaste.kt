@@ -11,7 +11,7 @@ import dev.skriva.editor.SkrivaPastedContent
 internal fun rememberPasteImage(state: SkrivaEditorState, images: SkrivaImages): suspend (SkrivaPastedContent) -> Unit {
     val convert = rememberPastedImageConverter()
     val latest by rememberUpdatedState(images)
-    return remember(state, convert) { { content -> convert(content)?.let { latest.add(state, it) } } }
+    return remember(state, convert) { { content -> convert(content)?.let { latest.add(state, it) } ?: latest.onPickFailed?.invoke() } }
 }
 
 @Composable
