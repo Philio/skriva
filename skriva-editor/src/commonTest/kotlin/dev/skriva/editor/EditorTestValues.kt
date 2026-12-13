@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.unit.toSize
 import dev.skriva.core.Block
@@ -69,6 +70,8 @@ val TestLabels = SkrivaLabels(
 )
 
 val TestConfig = SkrivaConfig(labels = TestLabels)
+
+fun isSwatch(colour: String) = SemanticsMatcher.expectValue(SwatchColour, colour)
 
 @Composable
 fun AndroidLook(content: @Composable () -> Unit) {

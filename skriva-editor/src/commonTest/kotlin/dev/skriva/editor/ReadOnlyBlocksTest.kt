@@ -177,13 +177,15 @@ class ReadOnlyBlocksTest {
     @Test
     fun GIVEN_a_custom_checkbox_WHEN_a_ticked_task_shows_read_only_THEN_it_draws_it_with_no_way_to_tick() = runComposeUiTest {
         val task = TaskItem(BlockId(2), listOf(Paragraph(BlockId(3), InlineContent("Done"))), checked = true)
+        var drawn = ""
         setContent {
             SkrivaBlocks(Document(listOf(TaskList(BlockId(1), listOf(task)))), TestEditorColors, checkbox = { checked, onCheckedChange ->
-                BasicText(if (onCheckedChange == null) "Locked $checked" else "Tickable")
+                drawn = if (onCheckedChange == null) "Locked $checked" else "Tickable"
+                BasicText(drawn)
             })
         }
 
-        onNodeWithText("Locked true").assertExists()
+        runOnIdle { assertEquals("Locked true", drawn) }
     }
 
     @Test

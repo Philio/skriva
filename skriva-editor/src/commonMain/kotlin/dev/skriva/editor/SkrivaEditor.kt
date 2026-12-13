@@ -88,10 +88,18 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.insertTextAtCursor
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setSelection
 import androidx.compose.ui.semantics.setText
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -956,7 +964,25 @@ private fun TaskCheckbox(item: TaskItem, context: BlockContext) {
     val onCheckedChange: ((Boolean) -> Unit)? = remember(state, item.id, context.editable) {
         if (context.editable) { _: Boolean -> state.edit { it.toggleTask(item.id) } } else null
     }
-    context.checkbox(item.checked, onCheckedChange)
+    val label = item.children.firstNotNullOfOrNull { child -> (child as? TextBlock)?.content?.text?.takeIf { it.isNotBlank() } }.orEmpty()
+    val stateLabel = checkboxStateDescription(item.checked)
+    Box(
+        modifier = Modifier.clearAndSetSemantics {
+            role = Role.Checkbox
+            toggleableState = ToggleableState(item.checked)
+            if (label.isNotBlank()) contentDescription = label
+            if (stateLabel != null) stateDescription = stateLabel
+            if (onCheckedChange != null) {
+                onClick {
+                    onCheckedChange(!item.checked)
+                    true
+                }
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        context.checkbox(item.checked, onCheckedChange)
+    }
 }
 
 @Composable

@@ -432,7 +432,7 @@ val ShareIcon = Icons.Filled.Share.withSfSymbol(name = "square.and.arrow.up")
 
 ### Checkboxes
 
-Checklists use a plain checkbox by default. To use Material 3's instead, pass `SkrivaMaterial3Defaults.Checkbox` as `checkbox` to the editor and viewer, as in the quick start.
+Checklists use a plain checkbox by default. To use Material 3's instead, pass `SkrivaMaterial3Defaults.Checkbox` as `checkbox` to the editor and viewer, as in the quick start. Whichever you use, the editor tells screen readers that it's a checkbox, whether it's ticked and which item it belongs to, so a checkbox of your own doesn't need its own semantics.
 
 ## Images
 

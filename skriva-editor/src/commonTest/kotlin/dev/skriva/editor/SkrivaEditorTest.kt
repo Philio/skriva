@@ -127,16 +127,21 @@ class SkrivaEditorTest {
     @Test
     fun GIVEN_a_custom_checkbox_WHEN_its_task_is_tapped_THEN_it_draws_the_task_and_ticks_it() = runComposeUiTest {
         val state = SkrivaEditorState(valueOf(tasks(1, task(2, paragraph(3, "To do"))), focus = 3))
+        var drawn = ""
         setContent {
             SkrivaEditor(state, TestEditorColors, checkbox = { checked, onCheckedChange ->
-                BasicText(if (checked) "Done" else "Open", Modifier.clickable { onCheckedChange?.invoke(!checked) })
+                drawn = if (checked) "Done" else "Open"
+                BasicText(drawn, Modifier.clickable { onCheckedChange?.invoke(!checked) })
             })
         }
+        runOnIdle { assertEquals("Open", drawn) }
 
-        onNodeWithText("Open").performClick()
+        onNode(isToggleable()).performClick()
 
-        onNodeWithText("Done").assertExists()
-        runOnIdle { assertTrue((state.value.document.blocks.single() as TaskList).children.single().checked) }
+        runOnIdle {
+            assertEquals("Done", drawn)
+            assertTrue((state.value.document.blocks.single() as TaskList).children.single().checked)
+        }
     }
 
     @Test

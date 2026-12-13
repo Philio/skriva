@@ -215,11 +215,13 @@ fun ToolbarMenuScope.ToolbarSwatches(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { colour ->
                     val isSelected = colour.equals(selected, ignoreCase = true)
+                    val parsed = parseColour(colour)
+                    val name = if (parsed == null) colour else colourName(parsed)
                     Box(
                         Modifier
                             .size(SwatchSize)
                             .clip(SwatchShape)
-                            .background(parseColour(colour) ?: Color.Transparent)
+                            .background(parsed ?: Color.Transparent)
                             .border(
                                 if (isSelected) 2.dp else 1.dp,
                                 if (isSelected) style.accentColor else style.menuBorderColor,
@@ -229,7 +231,10 @@ fun ToolbarMenuScope.ToolbarSwatches(
                                 onPick(colour)
                                 close()
                             }
-                            .semantics { contentDescription = colour },
+                            .semantics {
+                                contentDescription = name
+                                swatchColour = colour
+                            },
                     )
                 }
             }
