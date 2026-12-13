@@ -11,7 +11,7 @@ object LinkSchemes {
     fun allows(schemes: Set<String>?, href: String): Boolean {
         if (schemes == null) return true
         val scheme = schemeOf(href) ?: return true
-        return schemes.any { it.trim().removeSuffix(":").equals(scheme, ignoreCase = true) }
+        return schemes.any { it.equals(scheme, ignoreCase = true) }
     }
 
     private val pattern = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
