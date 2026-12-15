@@ -26,11 +26,17 @@ class LinkSchemesTest {
     }
 
     @Test
-    fun `GIVEN schemes written the way links show them WHEN links are checked THEN they still match`() {
-        val schemes = setOf(" Notes: ")
+    fun `GIVEN a scheme in another case WHEN links are checked THEN it still matches`() {
+        val schemes = setOf("Notes")
 
         assertTrue(LinkSchemes.allows(schemes = schemes, href = "notes://1"))
         assertFalse(LinkSchemes.allows(schemes = schemes, href = "https://skriva.dev"))
+    }
+
+    @Test
+    fun `GIVEN schemes written with a colon or spaces WHEN links are checked THEN they do not match`() {
+        assertFalse(LinkSchemes.allows(schemes = setOf("notes:"), href = "notes://1"))
+        assertFalse(LinkSchemes.allows(schemes = setOf(" notes "), href = "notes://1"))
     }
 
     @Test
