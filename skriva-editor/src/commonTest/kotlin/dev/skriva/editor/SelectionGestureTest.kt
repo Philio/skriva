@@ -1,8 +1,10 @@
 package dev.skriva.editor
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
@@ -140,6 +142,63 @@ class SelectionGestureTest {
         runOnIdle {
             assertEquals(Position(BlockId(1), 10), state.value.anchor)
             assertEquals(BlockId(3), state.value.focus)
+        }
+    }
+
+    @Test
+    fun GIVEN_a_selected_word_WHEN_its_end_handle_is_dragged_into_the_middle_of_the_next_word_THEN_the_selection_grows_to_the_end_of_that_word() = runComposeUiTest {
+        val state = wordsSelected(look = SelectionLook.Android, end = 5)
+
+        dragEndHandle(state = state, from = 5, to = listOf(9))
+
+        runOnIdle { assertEquals(TextRegion(0, 15), state.value.selection) }
+    }
+
+    @Test
+    fun GIVEN_two_selected_words_WHEN_the_end_handle_is_dragged_back_into_the_second_THEN_the_selection_shrinks_by_character() = runComposeUiTest {
+        val state = wordsSelected(look = SelectionLook.Android, end = 15)
+
+        dragEndHandle(state = state, from = 15, to = listOf(12))
+
+        runOnIdle { assertEquals(TextRegion(0, 12), state.value.selection) }
+    }
+
+    @Test
+    fun GIVEN_a_selection_shrunk_into_a_word_WHEN_the_end_handle_grows_it_within_that_word_THEN_it_grows_by_character() = runComposeUiTest {
+        val state = wordsSelected(look = SelectionLook.Android, end = 15)
+
+        dragEndHandle(state = state, from = 15, to = listOf(12, 14))
+
+        runOnIdle { assertEquals(TextRegion(0, 14), state.value.selection) }
+    }
+
+    @Test
+    fun GIVEN_the_apple_look_WHEN_the_end_handle_is_dragged_into_the_middle_of_the_next_word_THEN_the_selection_grows_by_character() = runComposeUiTest {
+        val state = wordsSelected(look = SelectionLook.Apple, end = 5)
+
+        dragEndHandle(state = state, from = 5, to = listOf(9))
+
+        runOnIdle { assertEquals(TextRegion(0, 9), state.value.selection) }
+    }
+
+    private fun ComposeUiTest.wordsSelected(look: SelectionLook, end: Int): SkrivaEditorState {
+        val state = SkrivaEditorState(valueOf(paragraph(1, "Hello wonderful world")).selectRange(Position(BlockId(1), 0), Position(BlockId(1), end)))
+        setContent {
+            CompositionLocalProvider(LocalSelectionLook provides look) { SkrivaEditor(state, TestEditorColors, Modifier.testTag(EDITOR)) }
+        }
+        onNodeWithTag(EDITOR).requestFocus()
+        return state
+    }
+
+    private fun ComposeUiTest.dragEndHandle(state: SkrivaEditorState, from: Int, to: List<Int>) {
+        val x = runOnIdle { (0..21).associateWith { offset -> state.caretRectInEditor(Position(BlockId(1), offset))!!.left } }
+        onNodeWithTag(SelectionEndHandleTag).performTouchInput {
+            down(center)
+            to.fold(from) { at, next ->
+                moveBy(Offset(x.getValue(next) - x.getValue(at), 0f))
+                next
+            }
+            up()
         }
     }
 }

@@ -29,6 +29,7 @@ import dev.skriva.core.InlineContent
 import dev.skriva.core.Paragraph
 import dev.skriva.core.copySelection
 import dev.skriva.core.deleteSelection
+import dev.skriva.core.isBefore
 import dev.skriva.core.mapBlocks
 import dev.skriva.core.paste
 import dev.skriva.core.selectAll
@@ -379,6 +380,23 @@ class SkrivaEditorState(initialValue: EditorValue) {
 
     internal fun wordAt(position: Position): TextRange =
         layouts[position.block]?.getWordBoundary(position.offset) ?: TextRange(position.offset)
+
+    internal fun lineAt(position: Position): Int? = layouts[position.block]?.getLineForOffset(position.offset)
+
+    internal fun wordEdge(position: Position, otherEnd: Position): Position {
+        val layout = layouts[position.block] ?: return position
+        val word = layout.getWordBoundary(position.offset)
+        val line = layout.getLineForOffset(position.offset)
+        val start = if (layout.getLineForOffset(word.start) == line) word.start else layout.getLineStart(line)
+        val end = if (layout.getLineForOffset(word.end) == line) word.end else layout.getLineEnd(line)
+        val offset = when {
+            otherEnd.block == position.block && start == otherEnd.offset -> end
+            otherEnd.block == position.block && end == otherEnd.offset -> start
+            value.document.isBefore(position, otherEnd) -> start
+            else -> end
+        }
+        return Position(position.block, offset)
+    }
 
     internal fun caretRectInEditor(position: Position): Rect? {
         val editor = editorCoordinates?.takeIf { it.isAttached } ?: return null

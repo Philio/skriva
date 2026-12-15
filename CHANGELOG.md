@@ -22,6 +22,7 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - `linkSchemes` defaults to `LinkSchemes.Default`, which is web, email and phone links. Add your own with `LinkSchemes.Default + "notes"`, or set it to null to allow any link. Links without a scheme, like `/docs`, are always allowed ([#11](https://github.com/Philio/skriva/pull/11))
 - The viewer no longer opens other links, like `javascript:`, `intent:` or `file:`, by default. They show as plain text instead ([#11](https://github.com/Philio/skriva/pull/11))
 - HTML no longer keeps FTP links by default, and `SkrivaHtml.isSafeLink` is replaced by `LinkSchemes.allows` in `skriva-core` ([#11](https://github.com/Philio/skriva/pull/11))
+- On Android, dragging a selection handle grows the selection a word at a time and shrinks it by character, matching the default behaviour ([#30](https://github.com/Philio/skriva/pull/30))
 
 ### Fixed
 
