@@ -14,6 +14,8 @@ import dev.skriva.editor.SkrivaPaste
 
 class SkrivaImages(
     val onImagePicked: ((PickedImage) -> Unit)? = null,
+    val onPickCancelled: (() -> Unit)? = null,
+    val onPickFailed: (() -> Unit)? = null,
     val uploads: Map<String, ImageUpload> = emptyMap(),
     val onRetry: ((uri: String) -> Unit)? = null,
     val labels: SkrivaImageLabels = SkrivaImageLabels(),

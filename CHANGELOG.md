@@ -14,6 +14,7 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - Pasted images are passed to `onImagePicked`, like picked photos ([#6](https://github.com/Philio/skriva/pull/6))
 - An extension can take pasted content by listing the MIME types it handles in `SkrivaExtension.pastes`, then read it with `bytes()` or copy it to a file with `copyTo` ([#6](https://github.com/Philio/skriva/pull/6))
 - Links follow `SkrivaConfig.linkSchemes`: the viewer only opens links with those schemes, the link dialog only accepts them, and HTML only keeps them, including when you copy and paste. JSON, protobuf and Tiptap keep every link ([#11](https://github.com/Philio/skriva/pull/11))
+- `onPickFailed` and `onPickCancelled` on `SkrivaImages`, so apps can tell when a picked or pasted image couldn't be read, or when the picker closed without one ([#28](https://github.com/Philio/skriva/pull/28))
 
 ### Changed
 

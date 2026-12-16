@@ -52,5 +52,42 @@ class PickedPhotoTest {
         assertEquals(before, imageFiles())
     }
 
+    @Test
+    fun GIVEN_the_photo_picker_WHEN_it_closes_without_a_photo_THEN_the_app_is_told_the_pick_was_cancelled() = runBlocking {
+        val outcomes = mutableListOf<String>()
+
+        finishPick(context = context, uri = null, onPicked = { outcomes += "picked" }, onCancelled = { outcomes += "cancelled" }, onFailed = { outcomes += "failed" })
+
+        assertEquals(listOf("cancelled"), outcomes)
+    }
+
+    @Test
+    fun GIVEN_a_photo_that_breaks_off_part_way_WHEN_it_is_picked_THEN_the_app_is_told_the_pick_failed() = runBlocking {
+        val uri = TestImageProvider.add { writer ->
+            FileOutputStream(writer.fileDescriptor).write(byteArrayOf(1, 2, 3))
+            writer.closeWithError("Broken off")
+        }
+        val outcomes = mutableListOf<String>()
+
+        finishPick(context = context, uri = uri, onPicked = { outcomes += "picked" }, onCancelled = { outcomes += "cancelled" }, onFailed = { outcomes += "failed" })
+
+        assertEquals(listOf("failed"), outcomes)
+    }
+
+    @Test
+    fun GIVEN_a_photo_that_copies_but_is_not_an_image_WHEN_it_is_picked_THEN_the_app_is_told_the_pick_failed_and_no_file_is_left() = runBlocking {
+        val uri = TestImageProvider.add { writer ->
+            FileOutputStream(writer.fileDescriptor).use { it.write("not a picture".encodeToByteArray()) }
+            writer.close()
+        }
+        val before = imageFiles()
+        val outcomes = mutableListOf<String>()
+
+        finishPick(context = context, uri = uri, onPicked = { outcomes += "picked" }, onCancelled = { outcomes += "cancelled" }, onFailed = { outcomes += "failed" })
+
+        assertEquals(listOf("failed"), outcomes)
+        assertEquals(before, imageFiles())
+    }
+
     private fun imageFiles(): Set<String> = File(context.cacheDir, "skriva-images").list()?.toSet().orEmpty()
 }

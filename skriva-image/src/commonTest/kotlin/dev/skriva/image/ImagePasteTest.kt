@@ -27,7 +27,8 @@ class ImagePasteTest {
 
     private val state = SkrivaEditorState(EditorValue(Document(listOf(Paragraph(BlockId(1), InlineContent("AB")))), BlockId(1), TextRegion.caret(1)))
     private val asked = mutableListOf<PickedImage>()
-    private val images = SkrivaImages(onImagePicked = { asked += it })
+    private var failed = 0
+    private val images = SkrivaImages(onImagePicked = { asked += it }, onPickFailed = { failed++ })
 
     @Test
     fun GIVEN_image_blocks_WHEN_asked_what_they_take_from_the_clipboard_THEN_it_is_images_of_any_type() {
@@ -46,6 +47,7 @@ class ImagePasteTest {
         assertTrue(image.src.startsWith("file://"))
         assertEquals(listOf(image.src), asked.map { it.uri })
         assertTrue(asked.single().bytes().isNotEmpty())
+        assertEquals(0, failed)
     }
 
     @Test
@@ -65,7 +67,7 @@ class ImagePasteTest {
     }
 
     @Test
-    fun GIVEN_content_that_is_not_an_image_WHEN_pasted_THEN_nothing_is_added_or_uploaded_and_its_file_is_removed() = runComposeUiTest {
+    fun GIVEN_content_that_is_not_an_image_WHEN_pasted_THEN_nothing_is_added_its_file_is_removed_and_the_app_is_told_it_failed() = runComposeUiTest {
         lateinit var paste: suspend (SkrivaPastedContent) -> Unit
         setContent { paste = images.pastes.single().rememberAction(state) }
         val copiedTo = mutableListOf<String>()
@@ -85,10 +87,11 @@ class ImagePasteTest {
         assertEquals(emptyList(), asked)
         assertEquals(1, copiedTo.size)
         assertFalse(testFileExists(copiedTo.single()))
+        assertEquals(1, failed)
     }
 
     @Test
-    fun GIVEN_an_image_being_pasted_WHEN_the_paste_is_cancelled_after_it_was_copied_THEN_its_file_is_removed() = runComposeUiTest {
+    fun GIVEN_an_image_being_pasted_WHEN_the_paste_is_cancelled_after_it_was_copied_THEN_its_file_is_removed_and_no_failure_is_reported() = runComposeUiTest {
         lateinit var paste: suspend (SkrivaPastedContent) -> Unit
         setContent { paste = images.pastes.single().rememberAction(state) }
         val copiedTo = CompletableDeferred<String>()
@@ -112,11 +115,12 @@ class ImagePasteTest {
 
             assertFalse(testFileExists(path))
             assertEquals(emptyList(), state.value.document.images())
+            assertEquals(0, failed)
         }
     }
 
     @Test
-    fun GIVEN_content_that_cannot_be_read_WHEN_pasted_THEN_nothing_is_added_or_uploaded() = runComposeUiTest {
+    fun GIVEN_content_that_cannot_be_read_WHEN_pasted_THEN_nothing_is_added_and_the_app_is_told_it_failed() = runComposeUiTest {
         lateinit var paste: suspend (SkrivaPastedContent) -> Unit
         setContent { paste = images.pastes.single().rememberAction(state) }
 
@@ -124,6 +128,7 @@ class ImagePasteTest {
 
         assertEquals(emptyList(), state.value.document.images())
         assertEquals(emptyList(), asked)
+        assertEquals(1, failed)
     }
 
     private fun pasted(mimeType: String, bytes: ByteArray) = SkrivaPastedContent(

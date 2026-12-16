@@ -455,6 +455,8 @@ val config = remember(baseConfig, uploads) {
 
 Pasted images work the same way. An image copied in another app, or sent by the keyboard (like Gboard's clipboard and GIF suggestions), is added at the caret and passed to `onImagePicked`.
 
+If a picked or pasted image can't be read, `onPickFailed` is called, so the user can be informed. `onPickCancelled` is called when the picker is closed without selecting an image.
+
 ## Custom blocks
 
 An extension can add block types and insert menu items. A custom block is a type and a map of string attributes, and how it looks is up to you:

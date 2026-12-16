@@ -77,20 +77,26 @@ import platform.posix.memcpy
 import kotlin.coroutines.resume
 
 @Composable
-internal actual fun rememberImagePicker(onPicked: (PickedImage) -> Unit): () -> Unit {
+internal actual fun rememberImagePicker(onPicked: (PickedImage) -> Unit, onCancelled: () -> Unit, onFailed: () -> Unit): () -> Unit {
     val scope = rememberCoroutineScope()
-    val latest by rememberUpdatedState(onPicked)
+    val picked by rememberUpdatedState(onPicked)
+    val cancelled by rememberUpdatedState(onCancelled)
+    val failed by rememberUpdatedState(onFailed)
     val delegate = remember {
-        PickerDelegate { provider -> scope.launch { converted(provider)?.let { latest(it) } } }
+        PickerDelegate { provider -> scope.launch { finishPick(provider = provider, onPicked = { picked(it) }, onCancelled = { cancelled() }, onFailed = { failed() }) } }
     }
     return remember(delegate) { { present(delegate) } }
 }
 
-private class PickerDelegate(private val onPicked: (NSItemProvider) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
+internal suspend fun finishPick(provider: NSItemProvider?, onPicked: (PickedImage) -> Unit, onCancelled: () -> Unit, onFailed: () -> Unit) {
+    if (provider == null) return onCancelled()
+    converted(provider)?.let(onPicked) ?: onFailed()
+}
+
+private class PickerDelegate(private val onFinished: (NSItemProvider?) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
-        val result = didFinishPicking.firstOrNull() as? PHPickerResult ?: return
-        onPicked(result.itemProvider)
+        onFinished((didFinishPicking.firstOrNull() as? PHPickerResult)?.itemProvider)
     }
 }
 
