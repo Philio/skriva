@@ -6,7 +6,8 @@ fun EditorValue.commitText(text: String, newCursorPosition: Int = 1): EditorValu
         return commitLine(text, newCursorPosition)
     }
     val lines = text.split('\n')
-    return lines.drop(1).fold(commitLine(lines.first(), 1)) { value, line ->
+    val first = commitLine(lines.first(), 1).let { if (lines.first().isEmpty()) it.copy(storedMarks = storedMarks) else it }
+    return lines.drop(1).fold(first) { value, line ->
         if (line.isEmpty()) value.enter() else value.enter().commitLine(line, 1)
     }
 }

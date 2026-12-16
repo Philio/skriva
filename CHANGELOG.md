@@ -43,6 +43,7 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - Colour swatches are read out as colour names, like "Dark red" or "Light blue", instead of hex codes ([#22](https://github.com/Philio/skriva/pull/22))
 - On iOS, UI tests can type into the editor with XCUITest's `typeText` and `typeKey` once it has focus. The block you're typing in now counts as a text field being edited, and VoiceOver reads it that way too ([#23](https://github.com/Philio/skriva/pull/23))
 - On Android, the magnifier shows the selection as it is while you drag, instead of one step behind ([#29](https://github.com/Philio/skriva/pull/29))
+- After you turn bold or another style off, pressing Return keeps it off on the new line instead of turning it back on ([#31](https://github.com/Philio/skriva/pull/31))
 
 ## [0.1.1] - 2026-12-03
 

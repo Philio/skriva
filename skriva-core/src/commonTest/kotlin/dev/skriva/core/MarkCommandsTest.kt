@@ -84,6 +84,21 @@ class MarkCommandsTest {
     }
 
     @Test
+    fun `GIVEN bold toggled off at the end of bold text WHEN return is pressed and text typed THEN the new paragraph is not bold`() {
+        val value = editor { paragraph("<b>bold|</b>") }
+
+        val result = value.toggleMark(Mark.Bold).commitText("\n").commitText("x")
+
+        assertEquals(
+            """
+            paragraph "<b>bold</b>"
+            paragraph "x|"
+            """.trimIndent(),
+            result.render(),
+        )
+    }
+
+    @Test
     fun `GIVEN a caret inside bold italic text WHEN the active marks are read THEN they are bold and italic`() {
         val value = editor { paragraph("<b><i>a|b</i></b>") }
 
