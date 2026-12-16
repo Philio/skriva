@@ -501,6 +501,16 @@ private fun SkrivaEditorState.extendByWords(wordStart: Position, wordEnd: Positi
     }
 }
 
+private fun SkrivaEditorState.wordAcceleratedHead(touched: Position, lastTouched: Position, lastHead: Position, otherEnd: Position): Position {
+    if (touched == lastTouched) return lastHead
+    if (touched.block != lastTouched.block || lineAt(touched) != lineAt(lastTouched)) return wordEdge(touched, otherEnd)
+    val document = value.document
+    val growing = if (document.isBefore(touched, otherEnd)) document.isBefore(touched, lastTouched) else document.isBefore(lastTouched, touched)
+    if (!growing) return touched
+    val word = wordAt(lastHead)
+    return if (lastHead.offset == word.start || lastHead.offset == word.end) wordEdge(touched, otherEnd) else touched
+}
+
 private fun SkrivaEditorState.moveSelection(haptics: HapticFeedback, transform: (EditorValue) -> EditorValue) {
     val before = value
     edit(transform)
@@ -590,6 +600,8 @@ private fun SelectionHandle(
     val currentCaret by rememberUpdatedState(caret)
     val currentOtherEnd by rememberUpdatedState(otherEnd)
     val fixedEnd = remember { mutableStateOf(otherEnd) }
+    val lastTouched = remember { mutableStateOf(position) }
+    val lastHead = remember { mutableStateOf(position) }
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val grip = Modifier
@@ -599,13 +611,22 @@ private fun SelectionHandle(
             state,
             onGrab = {
                 fixedEnd.value = currentOtherEnd
+                lastTouched.value = position
+                lastHead.value = position
                 val now = state.caretRectInView(position) ?: currentCaret ?: Rect.Zero
                 Offset(now.left, now.center.y)
             },
             onMove = { tip ->
-                state.positionAt(tip)?.let { head ->
+                state.positionAt(tip)?.let { touched ->
+                    val head = if (look == SelectionLook.Android) {
+                        state.wordAcceleratedHead(touched = touched, lastTouched = lastTouched.value, lastHead = lastHead.value, otherEnd = fixedEnd.value)
+                    } else {
+                        touched
+                    }
+                    lastTouched.value = touched
+                    lastHead.value = head
                     state.moveSelection(haptics) { it.selectRange(fixedEnd.value, head) }
-                    state.magnifierCenter = state.caretRectInEditor(head)?.center ?: tip
+                    state.magnifierCenter = state.caretRectInEditor(touched)?.center ?: tip
                 }
             },
             onRelease = { state.showMenu() },
