@@ -94,7 +94,7 @@ class ScrollIntoViewTest {
     }
 
     private fun ComposeUiTest.showsInsideEditor(text: String): Boolean {
-        val node = onAllNodesWithText(text).fetchSemanticsNodes().firstOrNull() ?: return false
+        val node = onAllNodesWithText(text).fetchSemanticsNodes().firstOrNull { it.layoutInfo.isPlaced } ?: return false
         val bounds = Rect(offset = node.positionInRoot, size = node.size.toSize())
         val editor = onNodeWithTag(EDITOR).fetchSemanticsNode().boundsInRoot
         return bounds.top >= editor.top && bounds.bottom <= editor.bottom

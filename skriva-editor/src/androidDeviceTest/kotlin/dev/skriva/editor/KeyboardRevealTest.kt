@@ -159,7 +159,7 @@ class KeyboardRevealTest {
     }
 
     private fun ComposeUiTest.showsInsideEditor(text: String): Boolean {
-        val line = onAllNodesWithText(text).fetchSemanticsNodes().singleOrNull() ?: return false
+        val line = onAllNodesWithText(text).fetchSemanticsNodes().singleOrNull { it.layoutInfo.isPlaced } ?: return false
         val editor = onNodeWithTag(EDITOR).fetchSemanticsNode().boundsInRoot
         return line.positionInRoot.y >= editor.top && line.positionInRoot.y + line.size.height <= editor.bottom
     }

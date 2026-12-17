@@ -45,6 +45,14 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - On Android, the magnifier shows the selection as it is while you drag, instead of one step behind ([#29](https://github.com/Philio/skriva/pull/29))
 - After you turn bold or another style off, pressing Return keeps it off on the new line instead of turning it back on ([#31](https://github.com/Philio/skriva/pull/31))
 
+### Dependencies
+
+- Kotlin 2.5.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Compose Multiplatform 1.13.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Material3 1.13.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Coil 3.7.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Android compileSdk 37.1 ([#32](https://github.com/Philio/skriva/pull/32))
+
 ## [0.1.1] - 2026-12-03
 
 Fixes in `skriva-core` and `skriva-editor`.
