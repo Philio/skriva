@@ -13,12 +13,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,8 +45,8 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, 
     val value = remember { state.value }
     val selected = value.anchor != null || !value.selection.collapsed
     val existing = if (selected) value.link else null
-    var text by remember { mutableStateOf("") }
-    var address by remember { mutableStateOf(existing.orEmpty()) }
+    val text = rememberTextFieldState()
+    val address = rememberTextFieldState(existing.orEmpty())
     val firstField = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
         val style = currentToolbarStyle()
@@ -63,8 +63,8 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, 
                 if (existing != null) labels.editLink else labels.addLink,
                 style = style.menuItem.merge(DialogHeadline).copy(color = style.menuContentColor),
             )
-            if (!selected) LinkField(labels.linkText, text, Modifier.focusRequester(firstField)) { text = it }
-            LinkField(labels.link, address, if (selected) Modifier.focusRequester(firstField) else Modifier, KeyboardType.Uri) { address = it }
+            if (!selected) LinkField(labels.linkText, text, Modifier.focusRequester(firstField))
+            LinkField(labels.link, address, if (selected) Modifier.focusRequester(firstField) else Modifier, KeyboardType.Uri)
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (existing != null) {
                     DialogAction(labels.removeLink) {
@@ -73,9 +73,10 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, 
                     }
                 }
                 DialogAction(label = labels.cancel, onClick = onDismiss)
-                val href = withScheme(address.trim())
-                DialogAction(label = labels.apply, enabled = address.isNotBlank() && LinkSchemes.allows(schemes = linkSchemes, href = href)) {
-                    state.edit { if (selected) it.setLink(href) else it.insertLink(text.ifBlank { address.trim() }, href) }
+                val typed = address.text.toString().trim()
+                val href = withScheme(typed)
+                DialogAction(label = labels.apply, enabled = typed.isNotEmpty() && LinkSchemes.allows(schemes = linkSchemes, href = href)) {
+                    state.edit { if (selected) it.setLink(href) else it.insertLink(text.text.toString().ifBlank { typed }, href) }
                     onDismiss()
                 }
             }
@@ -85,20 +86,19 @@ internal fun LinkDialog(state: SkrivaEditorState, labels: ResolvedSkrivaLabels, 
 }
 
 @Composable
-private fun LinkField(label: String, value: String, modifier: Modifier, keyboardType: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) {
+private fun LinkField(label: String, state: TextFieldState, modifier: Modifier, keyboardType: KeyboardType = KeyboardType.Text) {
     val style = currentToolbarStyle()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(label, style = style.menuItem.merge(FieldLabel).copy(color = style.menuContentColor))
         BasicTextField(
-            value,
-            onChange,
+            state = state,
             modifier = modifier
                 .fillMaxWidth()
                 .border(1.dp, style.menuBorderColor, FieldShape)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .semantics { contentDescription = label },
             textStyle = style.menuItem.merge(FieldText).copy(color = style.menuContentColor),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             cursorBrush = SolidColor(style.accentColor),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         )

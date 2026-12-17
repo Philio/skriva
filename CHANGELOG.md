@@ -44,6 +44,14 @@ Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `sk
 - On iOS, UI tests can type into the editor with XCUITest's `typeText` and `typeKey` once it has focus. The block you're typing in now counts as a text field being edited, and VoiceOver reads it that way too ([#23](https://github.com/Philio/skriva/pull/23))
 - On Android, the magnifier shows the selection as it is while you drag, instead of one step behind ([#29](https://github.com/Philio/skriva/pull/29))
 
+### Dependencies
+
+- Kotlin 2.5.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Compose Multiplatform 1.13.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Material3 1.13.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Coil 3.7.0 ([#32](https://github.com/Philio/skriva/pull/32))
+- Android compileSdk 37.1 ([#32](https://github.com/Philio/skriva/pull/32))
+
 ## [0.1.1] - 2026-12-03
 
 Fixes in `skriva-core` and `skriva-editor`.

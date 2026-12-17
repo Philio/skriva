@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 
 internal actual fun Modifier.textMagnifier(center: () -> Offset): Modifier = this
     .drawWithContent {
-        center()
+        val _ = center()
         drawContent()
     }
     .magnifier(
