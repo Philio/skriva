@@ -6,7 +6,9 @@ All notable changes to Skriva are listed here. The format follows
 
 ## [Unreleased]
 
-Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `skriva-tiptap`.
+## [0.2.0] - 2026-12-17
+
+Changes in `skriva-core`, `skriva-editor`, `skriva-html`, `skriva-image` and `skriva-tiptap`, and dependency updates in every module.
 
 ### Added
 
@@ -60,6 +62,7 @@ Fixes in `skriva-core` and `skriva-editor`.
 
 Initial release
 
-[Unreleased]: https://github.com/Philio/skriva/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Philio/skriva/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Philio/skriva/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Philio/skriva/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Philio/skriva/releases/tag/v0.1.0
